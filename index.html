@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Local LLM</title>
+<style>
+:root{--bg:#f6f4ee;--side:#ebe7de;--panel:#fffdf8;--ink:#2a2823;--mute:#8b8677;--line:#dcd6c8;--accent:#c4623f;--user:#e9e4d8;--ok:#3d8b57;--warn:#c3871b;--hot:#c0392b;--hover:#e0dbcf}
+@media (prefers-color-scheme:dark){:root{--bg:#262522;--side:#1e1d1b;--panel:#2f2e2b;--ink:#ece8df;--mute:#9a9385;--line:#3f3d38;--user:#3a3936;--hover:#2c2b28}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#app{display:grid;grid-template-columns:260px 1fr 310px;height:100vh}
+aside{background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+button{font:inherit;cursor:pointer;color:var(--ink)}
+.brand{padding:14px 14px 10px;font-weight:600;display:flex;align-items:center;gap:8px;font-size:14px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--mute)}
+.pw{margin-left:auto;display:flex;gap:4px}
+.pw button{width:26px;height:26px;padding:4px;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);background:var(--panel);border-radius:6px;color:var(--mute)}
+.pw svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.fanbtns{display:flex;gap:6px;margin-top:8px}
+.fanbtns button{flex:1;padding:6px;border:1px solid var(--line);background:var(--panel);border-radius:8px;color:var(--ink)}
+.fanbtns button:hover{background:var(--hover)}
+.pw button:hover{background:var(--hover)}
+.pw button.danger:hover{color:var(--hot)}
+.nav{padding:0 8px}
+.nav button{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border:0;border-radius:8px;background:none;text-align:left;font-size:14px}
+.nav button:hover{background:var(--hover)}
+.nav svg{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#search-box{display:none;margin:4px 8px 6px}
+#search-box input{width:100%;padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-size:14px;outline:0}
+#list{flex:1;overflow:auto;padding:4px 8px 12px}
+.glabel{font-size:12px;color:var(--mute);padding:14px 10px 4px}
+.item{display:flex;align-items:center;gap:6px;padding:7px 10px;border-radius:8px;cursor:pointer;font-size:14px}
+.item:hover{background:var(--hover)}
+.item.on{background:var(--hover)}
+.item .t{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .x{color:var(--mute);padding:0 4px;visibility:hidden;font-size:16px;line-height:1}
+.item:hover .x{visibility:visible}
+main{display:flex;flex-direction:column;min-width:0;min-height:0}
+#msgs{flex:1;overflow:auto;padding:24px 0}
+.wrap{max-width:760px;margin:0 auto;padding:0 20px;min-height:100%}
+.msg{margin:18px 0;white-space:pre-wrap;word-wrap:break-word}
+.msg.user{background:var(--user);padding:10px 14px;border-radius:14px;margin-left:auto;max-width:85%;width:fit-content}
+.msg pre{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;overflow:auto;white-space:pre}
+.msg code{font-family:ui-monospace,Consolas,monospace;font-size:13px;background:var(--panel);padding:1px 4px;border-radius:4px}
+.msg pre code{background:none;padding:0}
+.msg.assistant{white-space:normal}
+.msg p{margin:.6em 0}
+.msg h4,.msg h5,.msg h6{margin:.9em 0 .4em;font-weight:600}
+.msg ul,.msg ol{padding-left:1.4em;margin:.5em 0}
+.msg hr{border:0;border-top:1px solid var(--line);margin:1em 0}
+.msg a{color:var(--accent)}
+.msg table{border-collapse:collapse;margin:.7em 0;font-size:14px}
+.msg th,.msg td{border:1px solid var(--line);padding:5px 9px;text-align:left;vertical-align:top}
+.msg th{background:var(--panel)}
+.empty{height:100%;min-height:60vh;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:500;color:var(--ink)}
+#compose{padding:10px 20px 22px}
+#compose .wrapc{max-width:760px;margin:0 auto}
+#chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+#gen{font-size:12.5px;color:var(--mute);margin:0 4px 6px;min-height:18px;font-variant-numeric:tabular-nums}
+#gen .pulse{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-right:6px;vertical-align:middle;animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.25}}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--hover);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:13px}
+.chip b{cursor:pointer;color:var(--mute);font-weight:400}
+.mfiles{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+#compose .box{display:flex;gap:8px;align-items:flex-end;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:10px 12px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+#attach{border:0;background:none;font-size:22px;color:var(--mute);padding:0 4px;line-height:1}
+#attach:hover{color:var(--ink)}
+textarea{flex:1;resize:none;border:0;outline:0;background:transparent;color:var(--ink);font:inherit;max-height:200px;overflow-y:auto;padding:4px 2px}
+#send{align-self:flex-end;border:0;background:var(--accent);color:#fff;border-radius:10px;padding:8px 14px}
+#send.stop{background:var(--mute)}
+.sources{margin-top:10px;font-size:13px}
+.sources summary{display:inline-flex;align-items:center;list-style:none;cursor:pointer;user-select:none;border:1px solid var(--line);border-radius:999px;padding:4px 12px;color:var(--mute);background:var(--panel)}
+.sources summary::-webkit-details-marker{display:none}
+.sources[open] summary{margin-bottom:8px}
+.src{display:flex;gap:10px;align-items:baseline;padding:7px 10px;border-radius:10px;text-decoration:none;color:var(--ink)}
+.src:hover{background:var(--hover)}
+.src b{font-weight:600;color:var(--mute);min-width:130px;flex:none}
+.src span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.srcnote{padding:6px 10px;color:var(--mute)}
+aside.right{border-left:1px solid var(--line);border-right:0;background:var(--bg);overflow:auto;padding:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.card h4{margin:0 0 6px;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);font-weight:600;cursor:pointer;user-select:none;display:flex;justify-content:space-between;align-items:center}
+.card h4::after{content:'▾';font-size:11px;letter-spacing:0;text-transform:none;opacity:.7}
+.card.collapsed h4{margin-bottom:0}
+.card.collapsed h4::after{content:'▸'}
+.card.collapsed > :not(h4){display:none}
+.big{font-size:26px;font-weight:600;line-height:1.2}
+.row{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--mute);margin-top:4px}
+.row b{color:var(--ink);font-weight:500}
+.bar{height:6px;background:var(--line);border-radius:4px;margin:4px 0 2px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:4px;transition:width .4s}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.hot{color:var(--hot)}
+.row b.ok{color:var(--ok)}.row b.warn{color:var(--warn)}.row b.hot{color:var(--hot)}
+@media (max-width:1000px){#app{grid-template-columns:220px 1fr}aside.right{display:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <aside>
+    <div class="brand"><span class="dot" id="dot"></span>Machine Status
+      <span class="pw">
+        <button id="restart" title="Restart the machine" aria-label="Restart"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button>
+        <button id="shutdown" class="danger" title="Shut down the machine" aria-label="Shut down"><svg viewBox="0 0 24 24"><path d="M12 3v9"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/></svg></button>
+      </span>
+    </div>
+    <div class="nav">
+      <button id="new"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New chat</button>
+      <button id="search-btn"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>Search chats</button>
+    </div>
+    <div id="search-box"><input id="search" placeholder="Search your chats…" autocomplete="off"></div>
+    <div id="list"></div>
+  </aside>
+  <main>
+    <div id="msgs"><div class="wrap" id="thread"></div></div>
+    <div id="compose"><div class="wrapc">
+      <div id="gen"></div>
+      <div id="chips"></div>
+      <div class="box">
+        <button id="attach" title="Attach files">+</button>
+        <input type="file" id="file" multiple hidden>
+        <textarea id="inp" rows="1" placeholder="Message the model…"></textarea>
+        <button id="send">Send</button>
+      </div>
+    </div></div>
+  </main>
+  <aside class="right">
+    <div class="card"><h4>Clock</h4><div class="big" id="clock"></div><div class="row"><span id="date"></span></div></div>
+    <div id="stats"></div>
+    <div id="arc"></div>
+  </aside>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+let key = localStorage.getItem('dashKey') || '';
+let list = [];        // chat summaries from the server
+let cur = null;       // full chat currently open
+let ctrl = null;
+let full = {};        // cache of full chats, used by search
+let searching = false;
+let pending = [];     // files attached to the next message
+let asking = false;
+let gen = null;       // live generation stats for the current reply
+let genTimer = null;
+
+const esc = s => s.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+// Markdown for assistant answers. Text is escaped first, so the model can't inject HTML.
+function inline(s) {
+  return s
+    .replace(/`([^`\n]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/(^|[\s(])\*([^*\n]+)\*/g, '$1<em>$2</em>')
+    .replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)"]+)\)/g,
+      '<a href="$2" target="_blank" rel="noopener">$1</a>');
+}
+
+function fmt(src) {
+  const lines = esc(src).split('\n');
+  const out = [];
+  const isRow = l => /^\s*\|.*\|\s*$/.test(l);
+  const cells = l => l.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(c => c.trim());
+  let i = 0;
+  while (i < lines.length) {
+    const l = lines[i];
+    if (/^```/.test(l)) {                       // fenced code block
+      const code = [];
+      i++;
+      while (i < lines.length && !/^```/.test(lines[i])) code.push(lines[i++]);
+      i++;
+      out.push(`<pre><code>${code.join('\n')}</code></pre>`);
+      continue;
+    }
+    const h = l.match(/^(#{1,3})\s+(.*)$/);
+    if (h) {                                    // headings
+      const tag = 'h' + (h[1].length + 2);
+      out.push(`<${tag}>${inline(h[2])}</${tag}>`);
+      i++;
+      continue;
+    }
+    if (/^\s*(-{3,}|\*{3,})\s*$/.test(l)) { out.push('<hr>'); i++; continue; }
+    if (isRow(l) && i + 1 < lines.length && /^\s*\|?\s*:?-{3,}/.test(lines[i + 1])) {   // table
+      const head = cells(l);
+      i += 2;
+      let rows = '';
+      while (i < lines.length && isRow(lines[i])) {
+        rows += '<tr>' + cells(lines[i++]).map(c => `<td>${inline(c)}</td>`).join('') + '</tr>';
+      }
+      out.push(`<table><thead><tr>${head.map(c => `<th>${inline(c)}</th>`).join('')}</tr></thead>` +
+               `<tbody>${rows}</tbody></table>`);
+      continue;
+    }
+    if (/^\s*[-*]\s+/.test(l)) {                // bullet list
+      const items = [];
+      while (i < lines.length && /^\s*[-*]\s+/.test(lines[i])) items.push(lines[i++].replace(/^\s*[-*]\s+/, ''));
+      out.push('<ul>' + items.map(t => `<li>${inline(t)}</li>`).join('') + '</ul>');
+      continue;
+    }
+    if (/^\s*\d+[.)]\s+/.test(l)) {             // numbered list
+      const items = [];
+      while (i < lines.length && /^\s*\d+[.)]\s+/.test(lines[i])) items.push(lines[i++].replace(/^\s*\d+[.)]\s+/, ''));
+      out.push('<ol>' + items.map(t => `<li>${inline(t)}</li>`).join('') + '</ol>');
+      continue;
+    }
+    if (!l.trim()) { i++; continue; }
+    const para = [];                            // paragraph
+    while (i < lines.length && lines[i].trim() &&
+           !/^(#{1,3}\s|```|\s*[-*]\s|\s*\d+[.)]\s|\s*\|)/.test(lines[i])) {
+      para.push(lines[i++]);
+    }
+    if (!para.length) para.push(lines[i++]);    // line that starts no block: take it as text
+    out.push(`<p>${para.map(inline).join('<br>')}</p>`);
+  }
+  return out.join('');
+}
+
+async function askKey() {
+  if (asking) return;
+  asking = true;
+  try {
+    for (;;) {
+      const k = prompt('Dashboard access key:', key);
+      if (k === null) return;
+      const r = await fetch('/api/stats', {headers: {'X-Dash-Key': k.trim()}});
+      if (r.ok) {
+        key = k.trim();
+        localStorage.setItem('dashKey', key);
+        return;
+      }
+      alert('That key was not accepted. Try again.');
+    }
+  } finally {
+    asking = false;
+  }
+}
+function showErr(e) { alert('⚠ ' + e.message); }
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, {
+    ...opts,
+    headers: {'Content-Type': 'application/json', 'X-Dash-Key': key, ...(opts.headers || {})}
+  });
+  if (r.status === 401) throw new Error('Access key not accepted. Reload the page to enter it again.');
+  if (!r.ok) throw new Error('Server returned ' + r.status);
+  return r.json();
+}
+
+// ---- chat list and storage (server-side) ----
+
+async function loadList() {
+  list = await api('/api/chats');
+  renderList();
+}
+
+async function openChat(id) {
+  cur = await api('/api/chats/' + encodeURIComponent(id));
+  full[id] = cur;
+  renderList();
+  renderThread();
+}
+
+function newChat() {
+  cur = {id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), title: 'New chat', messages: []};
+  renderList();
+  renderThread();
+  $('#inp').focus();
+}
+
+async function saveChat() {
+  if (!cur) return;
+  await api('/api/chats/' + encodeURIComponent(cur.id), {
+    method: 'PUT',
+    body: JSON.stringify({title: cur.title, messages: cur.messages})
+  });
+  full[cur.id] = JSON.parse(JSON.stringify(cur));
+  const summary = {id: cur.id, title: cur.title, updated: Date.now() / 1000};
+  const i = list.findIndex(c => c.id === cur.id);
+  if (i >= 0) list[i] = summary; else list.unshift(summary);
+  list.sort((a, b) => b.updated - a.updated);
+  renderList();
+}
+
+async function deleteChat(id) {
+  if (!confirm('Delete this chat?')) return;
+  await api('/api/chats/' + encodeURIComponent(id), {method: 'DELETE'});
+  list = list.filter(c => c.id !== id);
+  delete full[id];
+  if (cur && cur.id === id) cur = null;
+  renderList();
+  renderThread();
+}
+
+// ---- sidebar ----
+
+function dayLabel(ts) {
+  const startOf = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const days = Math.round((startOf(new Date()) - startOf(new Date(ts * 1000))) / 86400000);
+  if (days <= 0) return 'Today';
+  if (days === 1) return 'Yesterday';
+  if (days < 7) return 'Previous 7 days';
+  return 'Older';
+}
+
+function item(c) {
+  return `<div class="item ${cur && c.id === cur.id ? 'on' : ''}" data-id="${esc(c.id)}">` +
+    `<span class="t">${esc(c.title)}</span><span class="x" title="Delete">×</span></div>`;
+}
+
+function renderList() {
+  if (searching) return;   // search results are drawn by runSearch()
+  const order = ['Today', 'Yesterday', 'Previous 7 days', 'Older'];
+  const groups = {};
+  list.forEach(c => (groups[dayLabel(c.updated)] ||= []).push(c));
+  $('#list').innerHTML = order.filter(g => groups[g]).map(g =>
+    `<div class="glabel">${g}</div>` + groups[g].map(item).join('')).join('');
+}
+
+async function toggleSearch() {
+  searching = !searching;
+  $('#search-box').style.display = searching ? 'block' : 'none';
+  if (searching) {
+    $('#search').focus();
+    // load any chats not cached yet, so search covers message text too
+    await Promise.all(list.filter(c => !full[c.id]).map(c =>
+      api('/api/chats/' + encodeURIComponent(c.id)).then(d => full[c.id] = d).catch(() => {})));
+    runSearch();
+  } else {
+    $('#search').value = '';
+    renderList();
+  }
+}
+
+function runSearch() {
+  const q = $('#search').value.trim().toLowerCase();
+  if (!q) { $('#list').innerHTML = '<div class="glabel">Type to search</div>'; return; }
+  const hits = list.filter(c => {
+    const d = full[c.id];
+    const text = (c.title + ' ' + (d ? d.messages.map(m => m.content).join(' ') : '')).toLowerCase();
+    return text.includes(q);
+  });
+  $('#list').innerHTML = hits.length
+    ? `<div class="glabel">Results</div>` + hits.map(item).join('')
+    : '<div class="glabel">No matches</div>';
+}
+
+// ---- attachments ----
+
+function renderChips() {
+  $('#chips').innerHTML = pending.map((a, i) =>
+    `<span class="chip">${esc(a.name)}${a.truncated ? ' (trimmed)' : ''}<b data-i="${i}">×</b></span>`).join('');
+}
+
+function shrinkImage(f) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(f);
+    const img = new Image();
+    img.onload = () => {
+      const s = Math.min(1, 1600 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * s);
+      c.height = Math.round(img.height * s);
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL('image/jpeg', 0.9));
+    };
+    img.onerror = () => reject(new Error('Could not read image ' + f.name));
+    img.src = url;
+  });
+}
+
+async function readAttachment(f) {
+  if (f.type.startsWith('image/')) {
+    return {name: f.name, kind: 'image', dataUrl: await shrinkImage(f)};
+  }
+  const fd = new FormData();
+  fd.append('file', f);
+  const r = await fetch('/api/extract', {method: 'POST', headers: {'X-Dash-Key': key}, body: fd});
+  if (!r.ok) {
+    let msg = 'Could not read ' + f.name;
+    try { msg = (await r.json()).detail; } catch {}
+    throw new Error(msg);
+  }
+  const d = await r.json();
+  return {name: f.name, kind: 'text', text: d.text, truncated: d.truncated, pages: d.pages};
+}
+
+$('#attach').onclick = () => $('#file').click();
+$('#file').onchange = async e => {
+  const files = [...e.target.files];
+  e.target.value = '';
+  for (let i = 0; i < files.length; i++) {
+    const f = files[i];
+    const isImage = f.type.startsWith('image/');
+    const t0 = performance.now();
+    const tick = setInterval(() => {
+      const what = isImage ? 'Preparing image ' : 'Reading ';
+      $('#gen').innerHTML = `<span class="pulse"></span>${what}${esc(f.name)} (${i + 1}/${files.length})… ` +
+        `${((performance.now() - t0) / 1000).toFixed(0)}s`;
+    }, 250);
+    try {
+      const a = await readAttachment(f);
+      pending.push(a);
+      let detail;
+      if (a.kind === 'image') detail = 'image ready';
+      else {
+        detail = `${a.text.length.toLocaleString()} characters`;
+        if (a.pages) detail += ` · ${a.pages} pages`;
+        if (a.truncated) detail += ' · trimmed to fit';
+      }
+      if (!gen) $('#gen').textContent = `Attached ${a.name} · ${detail}`;
+    } catch (err) {
+      showErr(err);
+    } finally {
+      clearInterval(tick);
+    }
+  }
+  renderChips();
+  setTimeout(() => { if (!gen && !ctrl) $('#gen').textContent = ''; }, 5000);
+};
+$('#chips').onclick = e => {
+  const i = e.target.dataset.i;
+  if (i !== undefined) { pending.splice(+i, 1); renderChips(); }
+};
+
+// ---- main thread ----
+
+function renderThread() {
+  if (!cur || !cur.messages.length) {
+    $('#thread').innerHTML = '<div class="empty">How can I help you today?</div>';
+  } else {
+    $('#thread').innerHTML = cur.messages.map(m => {
+      const files = m.files?.length
+        ? `<div class="mfiles">${m.files.map(n => `<span class="chip">${esc(n)}</span>`).join('')}</div>` : '';
+      const body = m.role === 'assistant' ? fmt(m.content) : esc(m.content);
+      // Sources sit in a collapsed section under the answer; click "Sources" to open it.
+      const host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
+      const srcs = m.role === 'assistant' && (m.sources?.length || m.searchNote)
+        ? `<details class="sources"><summary>${m.sources?.length ? m.sources.length + ' source' + (m.sources.length === 1 ? '' : 's') : 'Web search'}</summary>` +
+          (m.sources || []).map(s =>
+            `<a class="src" href="${esc(s.url).replace(/"/g, '&quot;')}" target="_blank" rel="noopener"><b>${esc(host(s.url))}</b><span>${esc(s.title || s.url)}</span></a>`).join('') +
+          (m.searchNote ? `<div class="srcnote">${esc(m.searchNote)}</div>` : '') +
+          `</details>`
+        : '';
+      return `<div class="msg ${m.role}">${files}${body}${srcs}</div>`;
+    }).join('');
+  }
+  $('#msgs').scrollTop = $('#msgs').scrollHeight;
+}
+
+// ---- generation status ----
+
+function showGen() {
+  if (!gen) return;
+  const now = performance.now();
+  if (!gen.tFirst) {
+    $('#gen').innerHTML = `<span class="pulse"></span>Processing prompt… ${((now - gen.t0) / 1000).toFixed(1)}s`;
+  } else {
+    const secs = (now - gen.tFirst) / 1000;
+    const rate = secs > 0 ? gen.n / secs : 0;
+    $('#gen').innerHTML = `<span class="pulse"></span>Generating · ${rate.toFixed(1)} tok/s · ${gen.n} tokens`;
+  }
+}
+
+function finishGen() {
+  clearInterval(genTimer);
+  if (!gen) return;
+  const tm = gen.timings;
+  const word = gen.stopped ? 'Stopped' : 'Done';
+  let line;
+  if (gen.n === 0) {
+    line = gen.stopped ? 'Stopped before any output' : 'No output';
+  } else if (tm && tm.predicted_per_second) {
+    line = `${word} · ${tm.predicted_per_second.toFixed(1)} tok/s · ${tm.predicted_n} tokens`;
+    if (tm.prompt_per_second) line += ` · prompt ${tm.prompt_per_second.toFixed(0)} tok/s`;
+  } else {
+    const secs = (performance.now() - gen.tFirst) / 1000;
+    line = `${word} · ${(secs > 0 ? gen.n / secs : 0).toFixed(1)} tok/s · ${gen.n} tokens`;
+  }
+  $('#gen').textContent = line;
+  gen = null;
+}
+
+// ---- sending messages ----
+
+// What the model sees for an earlier message: the attached file text comes before the question.
+const toApi = m => ({role: m.role, content: m.ctx ? m.ctx + '\n\n' + m.content : m.content});
+
+async function send() {
+  const text = $('#inp').value.trim();
+  if (!text && !pending.length) return;
+  const files = pending;
+  pending = [];
+  renderChips();
+  $('#inp').value = '';
+  fitInput();
+  if (!cur) newChat();
+
+  const texts = files.filter(a => a.kind === 'text');
+  const images = files.filter(a => a.kind === 'image');
+  const userText = text || 'Please read the attached file(s).';
+  const ctx = texts.map(a =>
+    `--- File: ${a.name}${a.truncated ? ' (trimmed to fit)' : ''} ---\n${a.text}\n--- End of ${a.name} ---`).join('\n\n');
+
+  if (!cur.messages.length) cur.title = (text || files[0]?.name || 'New chat').slice(0, 40);
+  cur.messages.push({role: 'user', content: userText, files: files.map(a => a.name), ctx});
+  const reply = {role: 'assistant', content: ''};
+  cur.messages.push(reply);
+
+  ctrl = new AbortController();
+  gen = {t0: performance.now(), tFirst: 0, n: 0, timings: null, stopped: false};
+  clearInterval(genTimer);
+  genTimer = setInterval(showGen, 250);
+  showGen();
+  $('#send').textContent = 'Stop';
+  $('#send').classList.add('stop');
+  renderThread();
+  try {
+    const history = cur.messages.slice(0, -2).map(toApi);
+    const last = toApi(cur.messages[cur.messages.length - 2]);
+    const imageParts = images.map(a => ({type: 'image_url', image_url: {url: a.dataUrl}}));
+    const lastMsg = imageParts.length
+      ? {role: 'user', content: [{type: 'text', text: last.content}, ...imageParts]}
+      : last;
+
+    const r = await fetch('/api/chat', {
+      method: 'POST', signal: ctrl.signal,
+      headers: {'Content-Type': 'application/json', 'X-Dash-Key': key},
+      body: JSON.stringify({messages: [...history, lastMsg], temperature: 0.7, top_p: 0.8})
+    });
+    if (r.status === 401) throw new Error('Access key not accepted. Reload the page to enter it again.');
+    if (!r.ok) {
+      const t = await r.text();
+      let msg = t;
+      try { const j = JSON.parse(t); msg = j.error?.message || j.detail || t; } catch {}
+      throw new Error(msg);
+    }
+    const reader = r.body.getReader(), dec = new TextDecoder();
+    let srcs = null;   // search sources sent by the server before the answer
+    let buf = '';
+    while (true) {
+      const {value, done} = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, {stream: true});
+      let i;
+      while ((i = buf.indexOf('\n')) >= 0) {
+        const line = buf.slice(0, i).trim();
+        buf = buf.slice(i + 1);
+        if (!line.startsWith('data:')) continue;
+        const data = line.slice(5).trim();
+        if (!data || data === '[DONE]') continue;
+        try {
+          const j = JSON.parse(data);
+          if (j.error) reply.content += '\n[error: ' + j.error.message + ']';
+          if (j.timings) gen.timings = j.timings;
+          if (j.search) srcs = j.search;
+          const t = j.choices?.[0]?.delta?.content;
+          if (t) {
+            reply.content += t;
+            if (!gen.tFirst) gen.tFirst = performance.now();
+            gen.n++;
+          }
+        } catch {}
+      }
+      renderThread();
+    }
+    if (srcs) {
+      reply.sources = srcs.sources || [];
+      reply.searchNote = srcs.note || null;
+      renderThread();
+    }
+  } catch (e) {
+    if (e.name !== 'AbortError') reply.content += (reply.content ? '\n\n' : '') + '⚠ ' + e.message;
+  } finally {
+    ctrl = null;
+    finishGen();
+    $('#send').textContent = 'Send';
+    $('#send').classList.remove('stop');
+    renderThread();
+    saveChat().catch(showErr);
+  }
+}
+
+$('#new').onclick = newChat;
+$('#search-btn').onclick = toggleSearch;
+$('#search').oninput = () => searching && runSearch();
+$('#list').onclick = e => {
+  const row = e.target.closest('.item');
+  if (!row) return;
+  const id = row.dataset.id;
+  if (e.target.classList.contains('x')) deleteChat(id).catch(showErr);
+  else openChat(id).then(() => { if (searching) runSearch(); }).catch(showErr);
+};
+$('#send').onclick = () => {
+  if (ctrl) { if (gen) gen.stopped = true; ctrl.abort(); }
+  else send();
+};
+$('#inp').onkeydown = e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
+};
+// Grow the message box as you type, up to 200px, then scroll.
+function fitInput() {
+  const t = $('#inp');
+  t.style.height = 'auto';
+  t.style.height = Math.min(t.scrollHeight, 200) + 'px';
+}
+$('#inp').addEventListener('input', fitInput);
+
+// ---- stats panel ----
+
+const heat = t => t == null ? '' : t >= 80 ? 'hot' : t >= 70 ? 'warn' : 'ok';
+const v = (x, u = '') => x == null ? '—' : x + u;
+const up = s => `${Math.floor(s / 86400)}d ${Math.floor(s % 86400 / 3600)}h ${Math.floor(s % 3600 / 60)}m`;
+const gbB = b => (b / 1073741824).toFixed(1);   // bytes -> GB
+const gbM = m => (m / 1024).toFixed(1);         // MiB -> GB
+const pct = (a, b) => b ? Math.min(100, 100 * a / b) : 0;
+const rnd = x => x == null ? null : Math.round(x);
+
+function drawStats(s) {
+  const p = s.plug || {};
+  const money = x => x == null ? '—' : '$' + x.toFixed(2);
+  const plug = p.error
+    ? `<div class="row"><span>Status</span><b class="hot">${esc(p.error)}</b></div>`
+    : `<div class="big">${money(p.month_cost)}</div>
+       <div class="row"><span>This month</span><b>${v(p.month_kwh, ' kWh')}</b></div>
+       <div class="row"><span>Projected month</span><b>${money(p.month_projected)}</b></div>
+       <div class="row"><span>Today</span><b>${v(p.today_kwh, ' kWh')} · ${money(p.cost_today)}</b></div>
+       <div class="row"><span>Rate</span><b>${p.rate == null ? '—' : '$' + p.rate.toFixed(3) + ' / kWh'}</b></div>
+       <div class="row"><span>Now</span><b>${p.watts == null || p.rate == null ? '—' : v(rnd(p.watts), ' W') + ' · $' + (p.watts / 1000 * p.rate).toFixed(3) + '/hr'}</b></div>
+       <div class="row"><span>${esc(p.name || 'Plug')}</span><b class="${p.on ? 'ok' : ''}">${p.on ? 'on' : 'off'}</b></div>`;
+
+  const gpus = s.gpus.map(g => `
+    <div class="card"><h4>GPU ${g.index} · ${esc(g.name)}</h4>
+      <div class="big ${heat(g.temp)}">${v(rnd(g.temp), '°C')}</div>
+      <div class="row"><span>Utilization</span><b>${v(rnd(g.util), '%')}</b></div>
+      <div class="bar"><i style="width:${g.util || 0}%"></i></div>
+      <div class="row"><span>VRAM</span><b>${gbM(g.mem_used)} / ${gbM(g.mem_total)} GB</b></div>
+      <div class="bar"><i style="width:${pct(g.mem_used, g.mem_total)}%"></i></div>
+      <div class="row"><span>Power</span><b>${v(rnd(g.power), ' W')} / ${v(rnd(g.power_limit), ' W')}</b></div>
+    </div>`).join('');
+
+  const svc = (s.services || []).map(x =>
+    `<div class="row"><span>${esc(x.name)}</span><b class="${x.state === 'active' ? 'ok' : x.state === 'failed' ? 'hot' : ''}">${esc(x.state)}</b></div>`).join('')
+    || '<div class="row"><span>No service data</span></div>';
+  const svcCard = `<div class="card"><h4>Services</h4>${svc}</div>`;
+  const ml = s.model || {};
+  const mlState = ml.state === 'ready' ? 'ok' : ml.state === 'loading' ? 'warn' : 'hot';
+  const modelCard = `<div class="card"><h4>Model</h4>
+    <div class="row"><span>${esc(ml.name || 'Model')}</span><b class="${mlState}">${esc(ml.state || 'unknown')}</b></div>
+    <div class="row"><span>Context in use</span><b>${ml.ctx_total ? (ml.ctx_used || 0).toLocaleString() + ' / ' + ml.ctx_total.toLocaleString() : '—'}</b></div>
+    <div class="bar"><i style="width:${pct(ml.ctx_used || 0, ml.ctx_total || 0)}%"></i></div>
+    <div class="row"><span>Requests</span><b>${ml.busy || 0} of ${ml.slots || 0} busy</b></div></div>`;
+  const gpuW = s.gpus.reduce((a, g) => a + (g.power || 0), 0);
+  const wall = p.watts;
+  const sysCard = `<div class="card"><h4>Whole system</h4>
+    <div class="big">${v(rnd(wall), ' W')}</div>
+    <div class="row"><span>GPUs</span><b>${v(rnd(gpuW), ' W')}</b></div>
+    <div class="row"><span>CPU, drives, fans</span><b>${wall == null ? '—' : Math.max(0, Math.round(wall - gpuW)) + ' W'}</b></div></div>`;
+
+  const c = s.cpu, m = s.mem, d = s.disk;
+  $('#stats').innerHTML = `
+    <div class="card"><h4>Electricity</h4>${plug}</div>
+    ${svcCard}
+    ${modelCard}
+    ${sysCard}
+    ${gpus}
+    <div class="card"><h4>CPU</h4>
+      <div class="big ${heat(c.temp)}">${v(rnd(c.temp), '°C')}</div>
+      <div class="row"><span>Load</span><b>${c.percent.toFixed(0)}%</b></div>
+      <div class="bar"><i style="width:${c.percent}%"></i></div>
+      <div class="row"><span>Threads</span><b>${v(c.threads)}</b></div>
+      <div class="row"><span>Clock</span><b>${v(rnd(c.freq), ' MHz')}</b></div>
+      <div class="row"><span>Load avg</span><b>${c.load.map(x => x.toFixed(2)).join(' / ')}</b></div>
+    </div>
+    <div class="card"><h4>Memory</h4>
+      <div class="big">${gbB(m.used)} / ${gbB(m.total)} GB</div>
+      <div class="bar"><i style="width:${m.percent}%"></i></div>
+      <div class="row"><span>Swap</span><b>${gbB(m.swap_used)} / ${gbB(m.swap_total)} GB</b></div>
+    </div>
+    <div class="card"><h4>Disk /</h4>
+      <div class="big">${d.percent.toFixed(0)}%</div>
+      <div class="bar"><i style="width:${d.percent}%"></i></div>
+      <div class="row"><span>Used</span><b>${gbB(d.used)} / ${gbB(d.total)} GB</b></div>
+    </div>
+    <div class="card"><h4>Boot</h4><div class="big">${up(s.uptime)}</div>
+      <div class="row"><span>Last boot</span><b>${esc(s.boot?.time || '—')}</b></div>
+      <div class="row"><span>Previous stop</span><b>${esc(s.boot?.prev_stop || 'Unknown')}</b></div></div>`;
+}
+
+// ---- ARCTIC case fans ----
+
+let lastArc = null;
+let fanControl = false;
+
+// Fans card: ARCTIC channels when the fanctl daemon is running, plus motherboard fans.
+function drawArc(arc, fans, control) {
+  const box = $('#arc');
+  lastArc = arc;
+  fanControl = control;
+  // Don't redraw while a name is being typed or a slider is being used.
+  if (box.contains(document.activeElement)) return;
+  if (!arc) {
+    const mobo = (fans || []).filter(f => f.rpm > 0).map(f =>
+      `<div class="row"><span>${esc(f.label)}</span><b>${f.rpm} RPM</b></div>`).join('');
+    box.innerHTML = mobo || control ? `<div class="card"><h4>Fans</h4>${mobo || '<div class="row"><span>No fan sensors found</span></div>'}
+      ${control ? '<div class="fanbtns"><button data-all="max">Max</button><button data-all="auto">Auto</button></div>' : ''}</div>` : '';
+    return;
+  }
+  const shown = (arc.channels || []).filter(ch => ch.name !== 'Unused' && (ch.rpm > 0 || ch.mode === 'manual'));
+  const rows = shown.map(ch => {
+    const manual = ch.mode === 'manual';
+    return `<div class="fanrow" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--line)">
+      <div class="row" style="align-items:center;margin-top:0">
+        <input data-name="${ch.id}" value="${esc(ch.name)}" maxlength="32"
+          style="flex:1;min-width:0;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:6px;padding:3px 6px;font:inherit;font-size:13px">
+        <b style="margin-left:8px">${ch.rpm == null ? '—' : ch.rpm + ' RPM'}</b>
+      </div>
+      <div class="row" style="align-items:center;margin-top:4px">
+        <select data-mode="${ch.id}"
+          style="font:inherit;font-size:13px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:2px 4px">
+          <option value="auto" ${manual ? '' : 'selected'}>Auto</option>
+          <option value="manual" ${manual ? 'selected' : ''}>Manual</option>
+        </select>
+        <input type="range" min="20" max="100" step="5" value="${ch.manual_pct}" data-pct="${ch.id}"
+          ${manual ? '' : 'disabled'} style="flex:1;margin:0 8px">
+        <b>${ch.pwm_pct}%</b>
+      </div></div>`;
+  }).join('');
+  const moboRows = (fans || []).filter(f => f.rpm > 0).map(f =>
+    `<div class="row"><span>${esc(f.label)}</span><b>${f.rpm} RPM</b></div>`).join('');
+  box.innerHTML = `<div class="card"><h4>Fans</h4>
+    <div class="row"><span>GPU max temp</span><b>${v(arc.gpu_max_temp, '°C')}</b></div>
+    <div class="row"><span>Auto target</span><b>${v(arc.auto_pct, '%')}</b></div>
+    ${arc.connected ? '' : '<div class="row"><span>Controller</span><b class="hot">not connected</b></div>'}
+    <div class="fanbtns"><button data-all="max">Max</button><button data-all="auto">Auto</button></div>
+    ${rows}
+    ${moboRows ? '<div class="row" style="margin-top:12px"><span>Motherboard</span></div>' + moboRows : ''}
+  </div>`;
+}
+
+$('#arc').addEventListener('change', async e => {
+  const t = e.target;
+  try {
+    if (t.dataset.name) {
+      await api('/api/arctic/' + t.dataset.name, {method: 'POST', body: JSON.stringify({name: t.value})});
+    } else if (t.dataset.mode) {
+      const pct = +t.closest('.fanrow').querySelector('[data-pct]').value;
+      await api('/api/arctic/' + t.dataset.mode, {method: 'POST', body: JSON.stringify({mode: t.value, pct})});
+    } else if (t.dataset.pct) {
+      await api('/api/arctic/' + t.dataset.pct, {method: 'POST', body: JSON.stringify({mode: 'manual', pct: +t.value})});
+    }
+  } catch (err) { showErr(err); }
+});
+
+// Max and Auto for every fan: motherboard (FAN_SCRIPT, when set) and each named ARCTIC channel.
+$('#arc').addEventListener('click', async e => {
+  const mode = e.target.dataset.all;
+  if (!mode) return;
+  try {
+    if (fanControl) await api('/api/fans/' + mode, {method: 'POST'});
+    for (const ch of (lastArc?.channels || []).filter(c => c.name !== 'Unused')) {
+      const body = mode === 'max' ? {mode: 'manual', pct: 100} : {mode: 'auto'};
+      await api('/api/arctic/' + ch.id, {method: 'POST', body: JSON.stringify(body)});
+    }
+  } catch (err) { showErr(err); }
+});
+
+// ---- collapsible cards ----
+// Click a card title to fold the card. The choice is remembered per card title in this browser.
+const collapsedCards = new Set(JSON.parse(localStorage.getItem('collapsedCards') || '[]'));
+const cardKey = card => card.querySelector('h4')?.textContent.trim() || '';
+
+function applyCollapsed() {
+  document.querySelectorAll('.card').forEach(card => {
+    const k = cardKey(card);
+    if (k) card.classList.toggle('collapsed', collapsedCards.has(k));
+  });
+}
+
+document.addEventListener('click', e => {
+  const h = e.target.closest('.card > h4');
+  if (!h) return;
+  const card = h.parentElement;
+  const k = cardKey(card);
+  if (!k) return;
+  if (collapsedCards.has(k)) collapsedCards.delete(k); else collapsedCards.add(k);
+  localStorage.setItem('collapsedCards', JSON.stringify([...collapsedCards]));
+  card.classList.toggle('collapsed', collapsedCards.has(k));
+});
+
+async function poll() {
+  try {
+    const r = await fetch('/api/stats', {headers: {'X-Dash-Key': key}});
+    if (r.status === 401) { await askKey(); return; }
+    if (!r.ok) throw new Error(r.status);
+    const sj = await r.json();
+    drawStats(sj);
+    drawArc(sj.arctic, sj.fans, sj.fan_control);
+    applyCollapsed();
+    $('#dot').style.background = 'var(--ok)';
+  } catch {
+    $('#dot').style.background = 'var(--hot)';
+  }
+}
+
+setInterval(() => {
+  const n = new Date();
+  const c = $('#clock'), d = $('#date');
+  if (c) c.textContent = n.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', second: '2-digit'});
+  if (d) d.textContent = n.toLocaleDateString([], {weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'});
+}, 1000);
+
+// ---- machine power ----
+
+async function power(action) {
+  const verb = action === 'shutdown' ? 'shut down' : 'restart';
+  if (!confirm(`Really ${verb} the machine? The model and this dashboard will go offline.`)) return;
+  try {
+    await api('/api/power/' + action, {method: 'POST'});
+    alert(action === 'shutdown' ? 'Shutting down. The dashboard will go offline.' : 'Restarting. The dashboard will be back in a few minutes.');
+  } catch (e) { showErr(e); }
+}
+$('#restart').onclick = () => power('restart');
+$('#shutdown').onclick = () => power('shutdown');
+
+// ---- startup ----
+
+(async () => {
+  if (!key) await askKey();
+  await loadList().catch(showErr);
+  renderThread();
+})();
+poll();
+setInterval(poll, 2000);
+</script>
+</body>
+</html>

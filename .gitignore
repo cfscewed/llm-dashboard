@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.venv/
+chats/
+*.env
+energy.json
+state.json
+*.tmp
