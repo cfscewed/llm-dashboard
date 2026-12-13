@@ -1,0 +1,109 @@
+/* Agent mode (dash_agent_v4). Uses the dashboard's own colour variables. */
+.ag-main [hidden],.ag-side [hidden]{display:none!important}
+.ag-switch{display:flex;gap:3px;margin:4px 12px 8px;padding:3px;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+.ag-switch button{flex:1;border:0;background:transparent;color:var(--mute);border-radius:7px;padding:6px 0;font:inherit;font-size:13.5px;cursor:pointer}
+.ag-switch button:hover{color:var(--ink)}
+.ag-switch button.on{background:var(--panel);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.ag-side{display:flex;flex-direction:column;flex:1;min-height:0}
+.ag-side[hidden]{display:none}
+.ag-list{flex:1;overflow:auto;padding:4px 8px 12px}
+.ag-glabel{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ag-item{display:flex;align-items:center;gap:6px;cursor:pointer}
+.ag-item .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ag-item .w{font-size:11.5px;color:var(--mute);flex:none}
+.ag-empty{padding:10px 8px}
+.ag-foot{font-size:12px;color:var(--mute);padding:9px 14px;border-top:1px solid var(--line)}
+.ag-foot .ok{color:var(--ok)}.ag-foot .bad{color:var(--hot,#c0392b)}
+
+.ag-main{display:flex;flex-direction:column;min-width:0;min-height:0;height:100vh;background:var(--bg);position:relative}
+.ag-main[hidden]{display:none}
+.ag-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 22px;border-bottom:1px solid var(--line);background:var(--bg)}
+.ag-title{display:flex;align-items:baseline;gap:10px;min-width:0}
+.ag-title b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ag-folder{font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.ag-tools{display:flex;gap:8px;align-items:center;flex:none}
+.ag-state{font-size:12.5px;color:var(--mute);display:flex;align-items:center;margin-right:4px}
+.ag-state .idle{color:var(--ok);margin-right:5px;font-size:10px}
+.ag-pill{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:4px 11px;font:inherit;font-size:13px;cursor:pointer}
+.ag-pill select{border:0;background:transparent;color:inherit;font:inherit;outline:0;cursor:pointer}
+.ag-pill:hover{border-color:var(--mute)}
+.ag-pill.on{background:var(--user);border-color:var(--mute)}
+.ag-stop{color:var(--hot,#c0392b);border-color:currentColor}
+
+.ag-body{flex:1;display:flex;min-height:0}
+.ag-scroll{flex:1;overflow:auto;padding:24px 0 12px}
+.ag-thread,.ag-perms{max-width:780px;margin:0 auto;padding:0 24px}
+.ag-u{display:flex;justify-content:flex-end;margin:18px 0}
+.ag-ub{background:var(--user);border-radius:16px 16px 4px 16px;padding:10px 14px;max-width:85%;white-space:pre-wrap;word-break:break-word}
+.ag-a{margin:14px 0 22px}
+.ag-text{margin:6px 0}
+.ag-text pre{overflow:auto}
+.ag-think{margin:6px 0;font-size:13px;color:var(--mute)}
+.ag-think summary{cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:6px}
+.ag-think summary::-webkit-details-marker{display:none}
+.ag-think div{white-space:pre-wrap;max-height:220px;overflow:auto;margin-top:6px;padding:8px 12px;border-left:2px solid var(--line)}
+.ag-steps{border:1px solid var(--line);border-radius:12px;background:var(--panel);margin:10px 0;overflow:hidden}
+.ag-tool+.ag-tool{border-top:1px solid var(--line)}
+.ag-tool summary{display:flex;align-items:center;gap:8px;padding:7px 12px;cursor:pointer;list-style:none;font-size:13.5px}
+.ag-tool summary::-webkit-details-marker{display:none}
+.ag-tool summary:hover{background:var(--bg)}
+.ag-tool .i{width:18px;text-align:center}
+.ag-tool .v{color:var(--mute);flex:none}
+.ag-tool code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ag-tool .okm{color:var(--ok);font-weight:700;width:12px}.ag-tool .badm{color:var(--hot,#c0392b);font-weight:700;width:12px}
+.ag-tool pre,.ag-patch{margin:0;border-top:1px solid var(--line);padding:9px 12px;max-height:340px;overflow:auto;font-size:12.5px;line-height:1.45;white-space:pre-wrap;word-break:break-word;background:var(--bg);font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.ag-tool pre.in{color:var(--mute)}
+.ag-patch .add{color:var(--ok);background:rgba(61,139,87,.10);display:inline-block;width:100%}
+.ag-patch .del{color:var(--hot,#c0392b);background:rgba(192,57,43,.08);display:inline-block;width:100%}
+.ag-patch .hunk{color:var(--mute)}
+.ag-none{font-size:12.5px;color:var(--mute);padding:6px 12px;border-top:1px solid var(--line)}
+.ag-working{color:var(--mute);font-size:13.5px;margin:12px 0;display:flex;align-items:center;gap:8px}
+.ag-spin{display:inline-block;width:11px;height:11px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:agspin .8s linear infinite;flex:none}
+@keyframes agspin{to{transform:rotate(360deg)}}
+.ag-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-right:6px;animation:agpulse 1s infinite;flex:none}
+@keyframes agpulse{50%{opacity:.3}}
+.ag-bad{color:var(--hot,#c0392b);font-size:13.5px;margin:8px 0;white-space:pre-wrap}
+.ag-perm{border:1px solid var(--warn);background:var(--panel);border-radius:12px;padding:12px 14px;margin:10px 0 16px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+.ag-perm .h{font-size:14.5px}
+.ag-perm pre{margin:8px 0 0;padding:8px 10px;background:var(--bg);border:1px solid var(--line);border-radius:8px;font-size:12.5px;white-space:pre-wrap;word-break:break-all;max-height:160px;overflow:auto}
+.ag-perm .m{color:var(--mute);font-size:13px;margin-top:6px}
+.ag-row{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
+.ag-row button,.ag-recent button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:5px 14px;font:inherit;font-size:13.5px;cursor:pointer}
+.ag-row button:hover{border-color:var(--mute)}
+.ag-main .pri,.ag-row .pri{background:var(--accent);color:#fff;border-color:var(--accent)}
+.ag-compose{padding:8px 22px 18px}
+.ag-box{max-width:780px;margin:0 auto;display:flex;align-items:flex-end;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:8px 8px 8px 14px;box-shadow:0 2px 12px rgba(0,0,0,.05)}
+.ag-box:focus-within{border-color:var(--mute)}
+.ag-box textarea{flex:1;border:0;background:transparent;resize:none;font:inherit;color:var(--ink);outline:0;padding:6px 0;max-height:240px;min-height:24px}
+.ag-send{flex:none;width:34px;height:34px;border:0;border-radius:10px;background:var(--accent);color:#fff;font-size:18px;font-weight:700;cursor:pointer}
+.ag-hint{max-width:780px;margin:6px auto 0;display:flex;justify-content:space-between;font-size:11.5px;color:var(--mute);padding:0 6px}
+.ag-diff{width:420px;flex:none;border-left:1px solid var(--line);background:var(--panel);overflow:auto}
+.ag-diff[hidden]{display:none}
+.ag-diff .h{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel)}
+.ag-diff .h button{border:0;background:none;color:var(--mute);cursor:pointer;font-size:14px}
+.ag-file summary{display:flex;align-items:center;gap:8px;padding:8px 14px;cursor:pointer;list-style:none;font-size:13px;border-bottom:1px solid var(--line)}
+.ag-file summary::-webkit-details-marker{display:none}
+.ag-file code{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ag-file .st{font-size:11px;font-weight:700;border-radius:4px;padding:0 5px;color:#fff;background:var(--mute)}
+.ag-file .st.added{background:var(--ok)}.ag-file .st.deleted{background:var(--hot,#c0392b)}.ag-file .st.modified{background:var(--warn)}
+.ag-file .n{font-size:12px}.ag-file .add{color:var(--ok)}.ag-file .del{color:var(--hot,#c0392b)}
+.ag-welcome{text-align:center;color:var(--mute);margin:9vh auto 0;max-width:560px}
+.ag-welcome.small{margin-top:6vh}
+.ag-welcome .logo{font-size:42px}
+.ag-welcome h2{color:var(--ink);margin:6px 0 8px;font-weight:600}
+.ag-ex{display:flex;flex-direction:column;gap:8px;margin-top:22px}
+.ag-ex button{text-align:left;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:12px;padding:10px 14px;font:inherit;font-size:14px;cursor:pointer}
+.ag-ex button:hover{border-color:var(--accent)}
+.ag-modal{position:fixed;inset:0;background:rgba(30,25,15,.35);display:flex;align-items:center;justify-content:center;z-index:60}
+.ag-modal[hidden]{display:none}
+.ag-card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px 22px;width:min(460px,92vw);display:flex;flex-direction:column;gap:10px;box-shadow:0 12px 40px rgba(0,0,0,.18)}
+.ag-card h3{margin:0 0 4px}
+.ag-card label{display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--mute)}
+.ag-card input,.ag-card select{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:9px;padding:8px 10px;font:inherit;font-size:14px}
+.ag-mhint{font-size:12.5px;color:var(--mute)}
+.ag-recent{font-size:12.5px;color:var(--mute);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ag-recent button{padding:2px 10px;font-size:12.5px}
+/* fallback when the page layout isn't recognised */
+.ag-floatsw{position:fixed;top:10px;left:12px;z-index:70;width:220px;background:var(--panel)}
+.ag-overlay{display:none}
+body.agent-mode .ag-overlay{display:grid;grid-template-columns:260px 1fr;position:fixed;inset:0;z-index:65;background:var(--bg);padding-top:52px}
