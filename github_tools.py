@@ -22,7 +22,8 @@ app.py calls setup(globals()) once; it wraps app.py's stream_llama().
 
 Settings (environment, e.g. a llm-dashboard.service drop-in):
   GITHUB_AUTO     0 = only messages starting with /github use GitHub
-  GITHUB_ROUNDS   most tool rounds before the reply, default 6
+  GITHUB_ROUNDS   most tool rounds before the reply, default 10
+  GITHUB_MORE     times the reply may stop to read more of GitHub and then carry on, default 3
   GITHUB_TOKEN    use this token instead of gh's login
   GITHUB_API      default https://api.github.com
   AGENT_PROJECTS  where "Clone for Agent" puts repos, default ~/agent-projects
@@ -45,7 +46,8 @@ STATIC_DIR = HERE / "static" / "github"
 STATIC_FILES = {"github.js": "text/javascript", "github.css": "text/css"}
 API = os.environ.get("GITHUB_API", "https://api.github.com").rstrip("/")
 AUTO_ON = os.environ.get("GITHUB_AUTO", "1") != "0"
-ROUNDS = int(os.environ.get("GITHUB_ROUNDS", "6"))
+ROUNDS = int(os.environ.get("GITHUB_ROUNDS", "10"))
+MORE = int(os.environ.get("GITHUB_MORE", "3"))
 PROJECTS = Path(os.environ.get("AGENT_PROJECTS", str(Path.home() / "agent-projects"))).expanduser()
 RESULT_CHARS = 14_000        # one tool result, as the gathering rounds see it
 TOTAL_CHARS = 90_000         # everything handed to the reply
@@ -82,7 +84,9 @@ def setup(app_globals):
                 print(f"github: skipped ({e!r})", flush=True)
             if read:
                 job.push({"type": "content", "text": "*🐙 GitHub: " + read.replace("*", "") + "*\n\n"})
-            return await orig(job, body, *a, **kw)
+            if not read or read == "lookup failed":
+                return await orig(job, body, *a, **kw)
+            return await answer(job, body, orig, a, kw)
 
         app_globals["stream_llama"] = stream_llama
 
@@ -500,7 +504,9 @@ async def _gather(job, body, msgs):
         f"{owner}; a repo given without an owner belongs to {owner}. Call the tools to read what you need "
         f"(several calls at once are fine). github.com links in the message tell you the repo, branch and path. "
         f"Do not guess file paths: list files first when unsure. When you have enough, or if the message doesn't need "
-        f"GitHub at all, reply with just the word DONE and no tool calls. Do not write the answer itself.")
+        f"GitHub at all, reply with just the word DONE and no tool calls. Do not write the answer itself. Read "
+        f"everything the answer will need now (README, docs, config, install files): after this step the answer is "
+        f"written from what you fetched.")
     loop = [{"role": "system", "content": sysmsg}] + convo
     tools = tool_specs()
     got, labels, seen = [], [], set()
@@ -559,3 +565,117 @@ def _add_system(msgs, note):
         msgs[0] = {**msgs[0], "content": msgs[0]["content"].rstrip() + "\n\n" + note}
     else:
         msgs.insert(0, {"role": "system", "content": note})
+
+
+# ---- the reply: tool calls written as text are caught, run, and the reply carries on ----
+
+TAG = "<tool_call>"
+REMIND = ("\n\n[The GitHub data for this message is in the system message. Answer now from it. If something "
+          "important is still missing, you may call a GitHub tool once more; otherwise just answer.]")
+
+
+class _Guard:
+    """Passes the reply's text to the page until a <tool_call> appears, then holds the rest back."""
+
+    def __init__(self, job):
+        self.real = type(job).push_text.__get__(job)
+        self.buf, self.held, self.shown = "", None, ""
+
+    def feed(self, text):
+        if self.held is not None:
+            self.held += text
+            return
+        self.buf += text
+        i = self.buf.find(TAG)
+        if i >= 0:
+            out, self.held, self.buf = self.buf[:i], self.buf[i:], ""
+            return self._out(out)
+        k = next((n for n in range(min(len(TAG) - 1, len(self.buf)), 0, -1) if TAG.startswith(self.buf[-n:])), 0)
+        out, self.buf = (self.buf[:-k], self.buf[-k:]) if k else (self.buf, "")
+        self._out(out)
+
+    def flush(self):
+        if self.held is None and self.buf:
+            self._out(self.buf)
+            self.buf = ""
+
+    def _out(self, out):
+        if out:
+            self.shown += out
+            self.real(out)
+
+
+def parse_calls(text):
+    """Tool calls a model wrote as text: Qwen XML (<function=x><parameter=k>v</parameter>) or JSON."""
+    calls = []
+    for m in re.finditer(r"<function=([\w.-]+)>(.*?)(?:</function>|$)", text or "", re.S):
+        args = {k: v.strip() for k, v in re.findall(r"<parameter=([\w.-]+)>\s*(.*?)\s*(?:</parameter>|(?=<parameter=)|$)", m.group(2), re.S)}
+        calls.append((m.group(1), args))
+    if not calls:
+        for m in re.finditer(r"<tool_call>\s*(\{.*?\})\s*(?:</tool_call>|$)", text or "", re.S):
+            try:
+                j = json.loads(m.group(1))
+                a = j.get("arguments") or j.get("parameters") or {}
+                calls.append((j.get("name", ""), json.loads(a) if isinstance(a, str) else a))
+            except (ValueError, AttributeError):
+                pass
+    return [(n, a if isinstance(a, dict) else {}) for n, a in calls if n in {t[0] for t in TOOLS}][:6]
+
+
+def _remind(msgs, extra=""):
+    last = next((m for m in reversed(msgs) if m.get("role") == "user"), None)
+    if last is None:
+        return
+    c = last.get("content")
+    if isinstance(c, str):
+        last["content"] = c + REMIND + extra
+    elif isinstance(c, list):
+        last["content"] = c + [{"type": "text", "text": REMIND + extra}]
+
+
+async def answer(job, body, orig, a, kw):
+    """Streams the reply. If the model writes tool calls into it, they are run and the reply continues."""
+    msgs = body["messages"]
+    base = [dict(m) for m in msgs]                  # before the reminder, so each pass starts clean
+    owner = (await me())["login"]
+    shown, extra_parts, res = "", [], None
+    for n in range(MORE + 1):
+        body["messages"] = [dict(m) for m in base]
+        if extra_parts:
+            _add_system(body["messages"], "More GitHub data, fetched while you were answering:\n\n" + "\n\n".join(extra_parts))
+        _remind(body["messages"], "" if not shown else (
+            "\n\n[You already wrote this part of the answer and the user can see it:\n<<<\n" + shown[-6000:] +
+            "\n>>>\nContinue straight on from where it stops. Do not repeat it or announce more lookups.]"))
+        guard = _Guard(job)
+        job.push_text = guard.feed
+        try:
+            res = await orig(job, body, *a, **kw)
+        finally:
+            try:
+                del job.push_text
+            except AttributeError:
+                pass
+            guard.flush()
+        shown += guard.shown
+        calls = parse_calls(guard.held or "")
+        if not calls:
+            return res
+        if n == MORE:
+            job.push_text("\n\n*(Qwen wanted to read more of GitHub than one reply allows; ask a follow-up to go on.)*")
+            return res
+        labels = []
+        for name, args in calls:
+            lab = _label(name, args)
+            job.push({"type": "status", "text": f"GitHub: {lab}"[:90]})
+            try:
+                out = await call_tool(name, args, owner)
+                labels.append(lab)
+            except Exception as e:
+                out = f"Error: {str(e)[:300]}"
+            room = FILE_CHARS if name in ("read_file", "get_issue", "get_commit") else RESULT_CHARS
+            extra_parts.append(f'<github tool="{name}" args=\'{json.dumps(args, ensure_ascii=False)}\'>\n{_cut(out, room)}\n</github>')
+        while sum(map(len, extra_parts)) > TOTAL_CHARS and len(extra_parts) > 1:
+            extra_parts.pop(0)
+        job.push_text(("" if not shown.strip() else "\n" if shown.endswith("\n\n") else "\n\n") + "*🐙 GitHub: " + (", ".join(labels) or "nothing found").replace("*", "") + "*\n\n")
+        await job.save()
+    return res
