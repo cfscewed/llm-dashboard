@@ -88,7 +88,8 @@ with `--metrics` for the per-model token counts.
 | `CTX_FIT`, `CTX_REPLY_RESERVE` | `1`, `16384` | Context trimming on/off, tokens kept free for the reply |
 | `OPENCODE_URL`, `OPENCODE_PASSWORD` | none | OpenCode server for the Agent tab |
 | `GITHUB_AUTO` | `1` | `0` = only messages starting with `/github` read GitHub |
-| `GITHUB_ROUNDS` | `6` | GitHub lookup rounds before a reply |
+| `GITHUB_ROUNDS` | `10` | GitHub lookup rounds before a reply |
+| `GITHUB_MORE` | `3` | Times a reply may stop to read more of GitHub and carry on |
 | `GITHUB_TOKEN` | gh's login | Token for the chat's GitHub lookups, if you don't use `gh auth login` |
 | `KICAD_AGENT_DIR` | `~/kicad-agent` | Optional KiCad design agent |
 | `PLUG_IP`, `TAPO_EMAIL`, `TAPO_PASSWORD` | none | Optional energy plug |
