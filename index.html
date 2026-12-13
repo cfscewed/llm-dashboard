@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Local LLM</title>
+<title>Qwen 3.8 · Dual P100</title>
 <style>
 :root{--bg:#f6f4ee;--side:#ebe7de;--panel:#fffdf8;--ink:#2a2823;--mute:#8b8677;--line:#dcd6c8;--accent:#c4623f;--user:#e9e4d8;--ok:#3d8b57;--warn:#c3871b;--hot:#c0392b;--hover:#e0dbcf}
 @media (prefers-color-scheme:dark){:root{--bg:#262522;--side:#1e1d1b;--panel:#2f2e2b;--ink:#ece8df;--mute:#9a9385;--line:#3f3d38;--user:#3a3936;--hover:#2c2b28}}
@@ -94,7 +94,49 @@ aside.right{border-left:1px solid var(--line);border-right:0;background:var(--bg
 .ok{color:var(--ok)}.warn{color:var(--warn)}.hot{color:var(--hot)}
 .row b.ok{color:var(--ok)}.row b.warn{color:var(--warn)}.row b.hot{color:var(--hot)}
 @media (max-width:1000px){#app{grid-template-columns:220px 1fr}aside.right{display:none}}
+.nav .row2{display:flex;gap:4px}
+.nav .row2 button{flex:1}
+.glabel.sub{padding-top:8px}
+.glabel.droplbl{font-weight:600;padding-top:18px}
+.proj{display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:8px;cursor:pointer;font-size:14px;user-select:none}
+.proj:hover{background:var(--hover)}
+.proj .caret{width:10px;color:var(--mute);font-size:11px}
+.proj .t{flex:1;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.proj .cnt{font-size:12px;color:var(--mute)}
+.proj .pa{color:var(--mute);padding:0 4px;visibility:hidden;font-size:15px;line-height:1}
+.proj:hover .pa{visibility:visible}
+.proj .pa:hover,.item .x:hover{color:var(--ink)}
+.pchats{padding-left:14px;border-left:1px solid var(--line);margin-left:15px}
+.pempty{font-size:12px;color:var(--mute);padding:4px 10px 8px}
+.drop{outline:2px dashed var(--accent);outline-offset:-2px;background:var(--hover)}
+.item.trash .t{color:var(--mute)}
+.item .rs{font-size:12px;color:var(--accent);padding:0 4px}
+.trashlbl{cursor:pointer;user-select:none;margin-top:8px}
+.item.arch .t{color:var(--mute)}
+.item.arch .x{font-size:13px}
+.archbar{display:flex;align-items:center;gap:10px;justify-content:center;font-size:13px;color:var(--mute);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 12px;margin:0 0 14px}
+.archbar button{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:3px 10px;font-size:13px}
+.archbar button:hover{background:var(--hover)}
+.ldot{width:7px;height:7px;border-radius:50%;background:var(--accent);flex:none;animation:pulse 1s infinite}
+input.ren{flex:1;min-width:0;font:inherit;font-size:14px;padding:2px 6px;border:1px solid var(--accent);border-radius:6px;background:var(--panel);color:var(--ink);outline:0}
+#menu{display:none;position:fixed;z-index:50;min-width:190px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px;box-shadow:0 6px 24px rgba(0,0,0,.18);font-size:14px}
+#menu .mi{padding:6px 10px;border-radius:6px;cursor:pointer}
+#menu .mi:hover{background:var(--hover)}
+#menu .mi.danger{color:var(--hot)}
+#menu .mh{padding:6px 10px 2px;font-size:12px;color:var(--mute)}
+#menu .sep{border-top:1px solid var(--line);margin:4px 0}
+.think{margin:0 0 10px;font-size:13px}
+.think summary{display:inline-flex;align-items:center;gap:8px;list-style:none;cursor:pointer;user-select:none;border:1px solid var(--line);border-radius:999px;padding:4px 12px;color:var(--mute);background:var(--panel)}
+.think summary::-webkit-details-marker{display:none}
+.think.on summary{color:var(--accent);border-color:var(--accent)}
+.think .tw{opacity:.7;font-variant-numeric:tabular-nums}
+.think[open] summary{margin-bottom:8px}
+.think .tbody{white-space:pre-wrap;color:var(--mute);border-left:2px solid var(--line);padding:2px 0 2px 12px;max-height:260px;overflow:auto;font-size:13px;line-height:1.5}
+.waiting{color:var(--mute);font-size:14px}
+.waiting .pulse{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-right:6px;vertical-align:middle;animation:pulse 1s infinite}
 </style>
+<link rel="stylesheet" href="/static/chat_extras.css">
+<link rel="stylesheet" href="/static/agent/agent_tab.css">
 </head>
 <body>
 <div id="app">
@@ -107,6 +149,7 @@ aside.right{border-left:1px solid var(--line);border-right:0;background:var(--bg
     </div>
     <div class="nav">
       <button id="new"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New chat</button>
+      <button id="newproj"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v5M9.5 13.5h5"/></svg>New project</button>
       <button id="search-btn"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>Search chats</button>
     </div>
     <div id="search-box"><input id="search" placeholder="Search your chats…" autocomplete="off"></div>
@@ -120,7 +163,7 @@ aside.right{border-left:1px solid var(--line);border-right:0;background:var(--bg
       <div class="box">
         <button id="attach" title="Attach files">+</button>
         <input type="file" id="file" multiple hidden>
-        <textarea id="inp" rows="1" placeholder="Message the model…"></textarea>
+        <textarea id="inp" rows="1" placeholder="Reply to Qwen…"></textarea>
         <button id="send">Send</button>
       </div>
     </div></div>
@@ -136,13 +179,10 @@ const $ = s => document.querySelector(s);
 let key = localStorage.getItem('dashKey') || '';
 let list = [];        // chat summaries from the server
 let cur = null;       // full chat currently open
-let ctrl = null;
 let full = {};        // cache of full chats, used by search
 let searching = false;
 let pending = [];     // files attached to the next message
 let asking = false;
-let gen = null;       // live generation stats for the current reply
-let genTimer = null;
 
 const esc = s => s.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 // Markdown for assistant answers. Text is escaped first, so the model can't inject HTML.
@@ -156,19 +196,30 @@ function inline(s) {
 }
 
 function fmt(src) {
-  const lines = esc(src).split('\n');
+  const lines = esc(window.normalizeFences ? normalizeFences(src) : src).split('\n');
   const out = [];
   const isRow = l => /^\s*\|.*\|\s*$/.test(l);
   const cells = l => l.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(c => c.trim());
   let i = 0;
   while (i < lines.length) {
     const l = lines[i];
-    if (/^```/.test(l)) {                       // fenced code block
+    if (/^\s*```/.test(l)) {                    // fenced code block
+      const lang = l.trim().slice(3).trim().toLowerCase();
       const code = [];
       i++;
-      while (i < lines.length && !/^```/.test(lines[i])) code.push(lines[i++]);
-      i++;
-      out.push(`<pre><code>${code.join('\n')}</code></pre>`);
+      let closed = false;
+      while (i < lines.length) {
+        const k = lines[i].indexOf('```');
+        if (k < 0) { code.push(lines[i++]); continue; }
+        if (lines[i].slice(0, k).trim()) code.push(lines[i].slice(0, k));   // fence glued to a code line
+        const rest = lines[i].slice(k + 3).trim();
+        closed = true;
+        if (!lines[i].slice(0, k).trim() && /^[A-Za-z0-9_+-]+$/.test(rest)) break;   // next block opens: this one ended
+        if (rest) lines[i] = rest; else i++;                                // text glued after the fence
+        break;
+      }
+      out.push(window.codeBlockHTML ? codeBlockHTML(lang, code.join('\n'), closed)
+                                    : `<pre><code>${code.join('\n')}</code></pre>`);
       continue;
     }
     const h = l.match(/^(#{1,3})\s+(.*)$/);
@@ -205,7 +256,7 @@ function fmt(src) {
     if (!l.trim()) { i++; continue; }
     const para = [];                            // paragraph
     while (i < lines.length && lines[i].trim() &&
-           !/^(#{1,3}\s|```|\s*[-*]\s|\s*\d+[.)]\s|\s*\|)/.test(lines[i])) {
+           !/^(#{1,3}\s|\s*```|\s*[-*]\s|\s*\d+[.)]\s|\s*\|)/.test(lines[i])) {
       para.push(lines[i++]);
     }
     if (!para.length) para.push(lines[i++]);    // line that starts no block: take it as text
@@ -241,53 +292,132 @@ async function api(path, opts = {}) {
     headers: {'Content-Type': 'application/json', 'X-Dash-Key': key, ...(opts.headers || {})}
   });
   if (r.status === 401) throw new Error('Access key not accepted. Reload the page to enter it again.');
-  if (!r.ok) throw new Error('Server returned ' + r.status);
-  return r.json();
+  if (!r.ok) {
+    let msg = 'Server returned ' + r.status;
+    try { const j = await r.json(); if (j.detail) msg = j.detail; } catch {}
+    throw new Error(msg);
+  }
+  return r.status === 204 ? null : r.json();
 }
+
+// ---- state ----
+let projects = [];    // project folders from the server
+let trash = [];       // chats in the trash
+let showTrash = false;
+let archive = [];     // archived chats
+let showArchive = false;
+const openProjects = new Set(JSON.parse(localStorage.getItem('openProjects') || '[]'));
+let live = null;      // the reply this page is currently watching {cid, ctrl, msg, ...}
+let lastLine = null;  // {cid, text}: the finished-reply summary under the composer
+let stick = true;     // keep the thread scrolled to the bottom while the user is there
+const thinkOpen = {}; // user's open/closed choice for each thinking panel
+const enc = encodeURIComponent;
+const saveOpen = () => localStorage.setItem('openProjects', JSON.stringify([...openProjects]));
 
 // ---- chat list and storage (server-side) ----
 
 async function loadList() {
-  list = await api('/api/chats');
+  [list, projects] = await Promise.all([api('/api/chats'), api('/api/projects')]);
+  if (showTrash) trash = await api('/api/trash');
+  if (showArchive) archive = await api('/api/archive');
   renderList();
 }
 
-async function openChat(id) {
-  cur = await api('/api/chats/' + encodeURIComponent(id));
-  full[id] = cur;
-  renderList();
-  renderThread();
+async function openChat(id, quiet) {
+  const d = await api('/api/chats/' + enc(id));
+  if (!quiet || !cur || cur.id === id) {
+    if (!cur || cur.id !== id) { stick = true; lastLine = null; }
+    cur = d;
+    full[id] = d;
+    renderList();
+    renderThread();
+    if (d.live || d.messages.at(-1)?.pending) attach(id);
+    else if (live && live.cid !== id) detach();
+  }
+  return d;
 }
 
-function newChat() {
-  cur = {id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), title: 'New chat', messages: []};
+function newChat(project = null) {
+  detach();
+  cur = {id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), title: 'New chat', project, messages: []};
+  lastLine = null;
   renderList();
   renderThread();
   $('#inp').focus();
 }
 
-async function saveChat() {
-  if (!cur) return;
-  await api('/api/chats/' + encodeURIComponent(cur.id), {
-    method: 'PUT',
-    body: JSON.stringify({title: cur.title, messages: cur.messages})
-  });
-  full[cur.id] = JSON.parse(JSON.stringify(cur));
-  const summary = {id: cur.id, title: cur.title, updated: Date.now() / 1000};
-  const i = list.findIndex(c => c.id === cur.id);
-  if (i >= 0) list[i] = summary; else list.unshift(summary);
-  list.sort((a, b) => b.updated - a.updated);
+async function deleteChat(id) {
+  if (!confirm('Move this chat to the Trash? You can restore it from there.')) return;
+  await api('/api/chats/' + enc(id), {method: 'DELETE'});
+  list = list.filter(c => c.id !== id);
+  delete full[id];
+  if (cur && cur.id === id) { detach(); cur = null; renderThread(); }
+  if (showTrash) trash = await api('/api/trash');
   renderList();
 }
 
-async function deleteChat(id) {
-  if (!confirm('Delete this chat?')) return;
-  await api('/api/chats/' + encodeURIComponent(id), {method: 'DELETE'});
+async function archiveChat(id) {
+  await api(`/api/chats/${enc(id)}/archive`, {method: 'POST'});
   list = list.filter(c => c.id !== id);
   delete full[id];
-  if (cur && cur.id === id) cur = null;
+  if (cur && cur.id === id) { detach(); cur = null; renderThread(); }
+  if (showArchive) archive = await api('/api/archive');
+  renderList();
+}
+
+async function openArchived(id) {
+  detach();
+  cur = await api('/api/archive/' + enc(id));
+  stick = true; lastLine = null;
   renderList();
   renderThread();
+}
+
+async function unarchiveChat(id) {
+  await api(`/api/archive/${enc(id)}/unarchive`, {method: 'POST'});
+  await loadList();
+  if (cur && cur.id === id) await openChat(id);
+}
+
+async function trashArchived(id) {
+  if (!confirm('Move this archived chat to the Trash? You can restore it from there.')) return;
+  await api('/api/archive/' + enc(id), {method: 'DELETE'});
+  if (cur && cur.id === id) { cur = null; renderThread(); }
+  await loadList();
+  if (showTrash) { trash = await api('/api/trash'); renderList(); }
+}
+
+async function patchChat(id, body) {
+  await api('/api/chats/' + enc(id), {method: 'PATCH', body: JSON.stringify(body)});
+  const c = list.find(c => c.id === id);
+  if (c) Object.assign(c, body);
+  if (cur && cur.id === id) Object.assign(cur, body);
+  renderList();
+}
+
+async function newProject(name) {
+  name = (name ?? prompt('Project name:') ?? '').trim();
+  if (!name) return null;
+  const p = await api('/api/projects', {method: 'POST', body: JSON.stringify({name})});
+  projects.push(p);
+  openProjects.add(p.id); saveOpen();
+  renderList();
+  return p;
+}
+
+// One-time move of chats saved in this browser before server storage existed.
+async function migrateLocal() {
+  const old = localStorage.getItem('chats');
+  if (!old) return;
+  try {
+    for (const c of JSON.parse(old)) {
+      if (!c.messages?.length) continue;
+      await api('/api/chats/' + enc(String(c.id)), {
+        method: 'PUT', body: JSON.stringify({title: c.title, messages: c.messages})
+      });
+    }
+    localStorage.removeItem('chats');
+  } catch (e) { showErr(e); }
 }
 
 // ---- sidebar ----
@@ -302,17 +432,47 @@ function dayLabel(ts) {
 }
 
 function item(c) {
-  return `<div class="item ${cur && c.id === cur.id ? 'on' : ''}" data-id="${esc(c.id)}">` +
-    `<span class="t">${esc(c.title)}</span><span class="x" title="Delete">×</span></div>`;
+  const isLive = c.live || (live && live.cid === c.id);
+  return `<div class="item ${cur && c.id === cur.id ? 'on' : ''}" draggable="true" data-id="${esc(c.id)}">` +
+    (isLive ? '<span class="ldot" title="Answering"></span>' : '') +
+    `<span class="t">${esc(c.title)}</span><span class="x" data-menu title="More">⋯</span></div>`;
 }
 
 function renderList() {
   if (searching) return;   // search results are drawn by runSearch()
+  if ($('#list input.ren')) return;   // a rename is being typed; redrawn when it finishes
+  const ids = new Set(projects.map(p => p.id));
+  let h = '';
+  if (projects.length) h += '<div class="glabel">Projects</div>';
+  for (const p of projects) {
+    const chats = list.filter(c => c.project === p.id);
+    const open = openProjects.has(p.id);
+    h += `<div class="proj" data-pid="${esc(p.id)}"><span class="caret">${open ? '▾' : '▸'}</span>` +
+      `<span class="t">${esc(p.name)}</span><span class="cnt">${chats.length}</span>` +
+      `<span class="pa" data-padd title="New chat in this project">+</span>` +
+      `<span class="pa" data-pmenu title="More">⋯</span></div>`;
+    if (open) h += `<div class="pchats">${chats.map(item).join('') || '<div class="pempty">Drag chats here</div>'}</div>`;
+  }
   const order = ['Today', 'Yesterday', 'Previous 7 days', 'Older'];
   const groups = {};
-  list.forEach(c => (groups[dayLabel(c.updated)] ||= []).push(c));
-  $('#list').innerHTML = order.filter(g => groups[g]).map(g =>
-    `<div class="glabel">${g}</div>` + groups[g].map(item).join('')).join('');
+  list.filter(c => !c.project || !ids.has(c.project)).forEach(c => (groups[dayLabel(c.updated)] ||= []).push(c));
+  const loose = order.filter(g => groups[g]);
+  if (projects.length) h += `<div class="glabel droplbl" data-pid="">Chats</div>`;
+  h += loose.map((g, i) => `<div class="glabel ${projects.length ? 'sub' : ''}" data-pid="">${g}</div>` +
+    groups[g].map(item).join('')).join('');
+  if (!loose.length && projects.length) h += '<div class="pempty" data-pid="">No loose chats</div>';
+  h += `<div class="glabel trashlbl" data-archive>${showArchive ? '▾' : '▸'} Archive${showArchive ? ` (${archive.length})` : ''}</div>`;
+  if (showArchive) {
+    h += archive.map(a => `<div class="item arch ${cur && cur.id === a.id ? 'on' : ''}" data-aid="${esc(a.id)}"><span class="t">${esc(a.title)}</span>` +
+      `<span class="rs" data-unarch title="Back to the chat list">Unarchive</span><span class="x" data-atrash title="Move to Trash">🗑</span></div>`).join('') ||
+      '<div class="pempty">Nothing archived</div>';
+  }
+  h += `<div class="glabel trashlbl" data-trash>${showTrash ? '▾' : '▸'} Trash${showTrash ? ` (${trash.length})` : ''}</div>`;
+  if (showTrash) {
+    h += trash.map(t => `<div class="item trash" data-tid="${esc(t.id)}"><span class="t">${esc(t.title)}</span>` +
+      `<span class="rs" data-restore>Restore</span></div>`).join('') || '<div class="pempty">Empty</div>';
+  }
+  $('#list').innerHTML = h;
 }
 
 async function toggleSearch() {
@@ -322,7 +482,7 @@ async function toggleSearch() {
     $('#search').focus();
     // load any chats not cached yet, so search covers message text too
     await Promise.all(list.filter(c => !full[c.id]).map(c =>
-      api('/api/chats/' + encodeURIComponent(c.id)).then(d => full[c.id] = d).catch(() => {})));
+      api('/api/chats/' + enc(c.id)).then(d => full[c.id] = d).catch(() => {})));
     runSearch();
   } else {
     $('#search').value = '';
@@ -342,6 +502,165 @@ function runSearch() {
     ? `<div class="glabel">Results</div>` + hits.map(item).join('')
     : '<div class="glabel">No matches</div>';
 }
+
+// Rename in place: the title turns into a text box. Enter saves, Esc cancels.
+function inlineEdit(span, value, save) {
+  const inp = document.createElement('input');
+  inp.className = 'ren';
+  inp.value = value;
+  span.replaceWith(inp);
+  inp.focus(); inp.select();
+  let done = false;
+  const finish = async ok => {
+    if (done) return; done = true;
+    const v = inp.value.trim();
+    inp.onblur = null;
+    inp.remove();
+    if (ok && v && v !== value) { try { await save(v); } catch (e) { showErr(e); } }
+    renderList();
+  };
+  inp.onkeydown = e => { if (e.key === 'Enter') finish(true); if (e.key === 'Escape') finish(false); e.stopPropagation(); };
+  inp.onblur = () => finish(true);
+  inp.onclick = e => e.stopPropagation();
+}
+
+// Small pop-up menu for chats and projects.
+function showMenu(x, y, entries) {
+  const m = $('#menu');
+  m.innerHTML = entries.map((e, i) => e === '-' ? '<div class="sep"></div>'
+    : e.head ? `<div class="mh">${esc(e.head)}</div>`
+    : `<div class="mi ${e.danger ? 'danger' : ''}" data-i="${i}">${esc(e.label)}</div>`).join('');
+  m.style.display = 'block';
+  const r = m.getBoundingClientRect();
+  m.style.left = Math.min(x, innerWidth - r.width - 8) + 'px';
+  m.style.top = Math.min(y, innerHeight - r.height - 8) + 'px';
+  m.onclick = e => {
+    const i = e.target.dataset.i;
+    if (i === undefined) return;
+    hideMenu();
+    Promise.resolve(entries[+i].run()).catch(showErr);
+  };
+}
+function hideMenu() { $('#menu').style.display = 'none'; }
+document.addEventListener('click', e => { if (!e.target.closest('#menu')) hideMenu(); }, true);
+
+function chatMenu(id, x, y, row) {
+  const c = list.find(c => c.id === id) || (cur && cur.id === id ? cur : null);
+  if (!c) return;
+  const moves = projects.filter(p => p.id !== c.project).map(p => ({label: '→ ' + p.name, run: () => patchChat(id, {project: p.id})}));
+  showMenu(x, y, [
+    {label: 'Rename', run: () => inlineEdit(row.querySelector('.t'), c.title, v => patchChat(id, {title: v}))},
+    '-',
+    {head: 'Move to project'},
+    ...moves,
+    ...(c.project ? [{label: '→ No project', run: () => patchChat(id, {project: null})}] : []),
+    {label: '+ New project…', run: async () => { const p = await newProject(); if (p) await patchChat(id, {project: p.id}); }},
+    '-',
+    {label: 'Archive', run: () => archiveChat(id)},
+    {label: 'Move to Trash', danger: true, run: () => deleteChat(id)},
+  ]);
+}
+
+function projectMenu(pid, x, y, row) {
+  const p = projects.find(p => p.id === pid);
+  showMenu(x, y, [
+    {label: 'New chat here', run: () => newChat(pid)},
+    {label: 'Rename', run: () => inlineEdit(row.querySelector('.t'), p.name, async v => {
+      await api('/api/projects/' + enc(pid), {method: 'PATCH', body: JSON.stringify({name: v})});
+      p.name = v;
+    })},
+    '-',
+    {label: 'Delete folder (keeps its chats)', danger: true, run: async () => {
+      if (!confirm(`Delete the folder "${p.name}"? Its chats move back to the main list.`)) return;
+      await api('/api/projects/' + enc(pid), {method: 'DELETE'});
+      await loadList();
+    }},
+  ]);
+}
+
+$('#list').onclick = e => {
+  if (e.target.closest('input.ren')) return;
+  const tr = e.target.closest('[data-trash]');
+  if (tr) {
+    showTrash = !showTrash;
+    (showTrash ? api('/api/trash').then(t => { trash = t; }) : Promise.resolve()).then(renderList).catch(showErr);
+    return;
+  }
+  const ar = e.target.closest('[data-archive]');
+  if (ar) {
+    showArchive = !showArchive;
+    (showArchive ? api('/api/archive').then(a => { archive = a; }) : Promise.resolve()).then(renderList).catch(showErr);
+    return;
+  }
+  const arow = e.target.closest('[data-aid]');
+  if (arow) {
+    const id = arow.dataset.aid;
+    if (e.target.dataset.unarch !== undefined) unarchiveChat(id).catch(showErr);
+    else if (e.target.dataset.atrash !== undefined) trashArchived(id).catch(showErr);
+    else openArchived(id).catch(showErr);
+    return;
+  }
+  const trow = e.target.closest('[data-tid]');
+  if (trow) {
+    if (e.target.dataset.restore !== undefined) {
+      api(`/api/trash/${enc(trow.dataset.tid)}/restore`, {method: 'POST'}).then(loadList).catch(showErr);
+    }
+    return;
+  }
+  const prow = e.target.closest('.proj');
+  if (prow) {
+    const pid = prow.dataset.pid;
+    if (e.target.dataset.padd !== undefined) { openProjects.add(pid); saveOpen(); newChat(pid); return; }
+    if (e.target.dataset.pmenu !== undefined) { const r = e.target.getBoundingClientRect(); projectMenu(pid, r.left, r.bottom + 4, prow); return; }
+    openProjects.has(pid) ? openProjects.delete(pid) : openProjects.add(pid);
+    saveOpen(); renderList();
+    return;
+  }
+  const row = e.target.closest('.item');
+  if (!row) return;
+  const id = row.dataset.id;
+  if (e.target.dataset.menu !== undefined) { const r = e.target.getBoundingClientRect(); chatMenu(id, r.left, r.bottom + 4, row); return; }
+  openChat(id).then(() => { if (searching) runSearch(); }).catch(showErr);
+};
+$('#list').ondblclick = e => {
+  const row = e.target.closest('.item[data-id]');
+  if (row && e.target.classList.contains('t')) {
+    const c = list.find(c => c.id === row.dataset.id);
+    if (c) inlineEdit(e.target, c.title, v => patchChat(c.id, {title: v}));
+  }
+  const prow = e.target.closest('.proj');
+  if (prow && e.target.classList.contains('t')) projectMenu(prow.dataset.pid, e.clientX, e.clientY, prow);
+};
+$('#list').oncontextmenu = e => {
+  const row = e.target.closest('.item[data-id]');
+  if (row) { e.preventDefault(); chatMenu(row.dataset.id, e.clientX, e.clientY, row); }
+  const prow = e.target.closest('.proj');
+  if (prow) { e.preventDefault(); projectMenu(prow.dataset.pid, e.clientX, e.clientY, prow); }
+};
+
+// Drag a chat onto a project folder to file it, or onto "Chats" to take it out of a folder.
+$('#list').addEventListener('dragstart', e => {
+  const row = e.target.closest('.item[data-id]');
+  if (row) { e.dataTransfer.setData('text/chat', row.dataset.id); e.dataTransfer.effectAllowed = 'move'; }
+});
+const dropTarget = e => e.target.closest('[data-pid]');
+$('#list').addEventListener('dragover', e => {
+  const t = dropTarget(e);
+  if (!t || !e.dataTransfer.types.includes('text/chat')) return;
+  e.preventDefault();
+  document.querySelectorAll('.drop').forEach(x => x !== t && x.classList.remove('drop'));
+  t.classList.add('drop');
+});
+$('#list').addEventListener('dragleave', e => { const t = dropTarget(e); if (t) t.classList.remove('drop'); });
+$('#list').addEventListener('drop', e => {
+  const t = dropTarget(e);
+  const id = e.dataTransfer.getData('text/chat');
+  if (!t || !id) return;
+  e.preventDefault();
+  const pid = t.dataset.pid || null;
+  if (pid) { openProjects.add(pid); saveOpen(); }
+  patchChat(id, {project: pid}).catch(showErr);
+});
 
 // ---- attachments ----
 
@@ -372,6 +691,7 @@ function shrinkImage(f) {
 }
 
 async function readAttachment(f) {
+  if (window.readArchive && readArchive.handles(f)) return readArchive(f);   // zip/tar/PDF/Office: file_reader.js
   if (f.type.startsWith('image/')) {
     return {name: f.name, kind: 'image', dataUrl: await shrinkImage(f)};
   }
@@ -410,7 +730,7 @@ $('#file').onchange = async e => {
         if (a.pages) detail += ` · ${a.pages} pages`;
         if (a.truncated) detail += ' · trimmed to fit';
       }
-      if (!gen) $('#gen').textContent = `Attached ${a.name} · ${detail}`;
+      lastLine = {cid: cur?.id, text: `Attached ${a.name} · ${detail}`};
     } catch (err) {
       showErr(err);
     } finally {
@@ -418,7 +738,6 @@ $('#file').onchange = async e => {
     }
   }
   renderChips();
-  setTimeout(() => { if (!gen && !ctrl) $('#gen').textContent = ''; }, 5000);
 };
 $('#chips').onclick = e => {
   const i = e.target.dataset.i;
@@ -427,76 +746,225 @@ $('#chips').onclick = e => {
 
 // ---- main thread ----
 
+const host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
+
+function thinkHTML(m, i) {
+  if (!m.reasoning) return '';
+  const k = cur.id + ':' + i;
+  const thinking = m.pending && !m.content;
+  const open = thinkOpen[k] ?? thinking;
+  const words = m.reasoning.trim().split(/\s+/).length;
+  const label = thinking ? `Thinking… <span class="tw">${words} words</span>`
+    : `Thought${m.think_secs ? ' for ' + m.think_secs + 's' : ''} <span class="tw">${words} words</span>`;
+  return `<details class="think ${thinking ? 'on' : ''}" data-k="${esc(k)}" ${open ? 'open' : ''}>` +
+    `<summary>${label}</summary><div class="tbody">${esc(m.reasoning)}</div></details>`;
+}
+
+function msgHTML(m, i) {
+  const files = m.files?.length
+    ? `<div class="mfiles">${m.files.map(n => `<span class="chip">${esc(n)}</span>`).join('')}</div>` : '';
+  if (m.role !== 'assistant') return `<div class="msg ${m.role}">${files}${esc(m.content)}</div>`;
+  const srcs = m.sources?.length || m.searchNote
+    ? `<details class="sources"><summary>${m.sources?.length ? m.sources.length + ' source' + (m.sources.length === 1 ? '' : 's') : 'Web search'}</summary>` +
+      (m.sources || []).map(s =>
+        `<a class="src" href="${esc(s.url).replace(/"/g, '&quot;')}" target="_blank" rel="noopener"><b>${esc(host(s.url))}</b><span>${esc(s.title || s.url)}</span></a>`).join('') +
+      (m.searchNote ? `<div class="srcnote">${esc(m.searchNote)}</div>` : '') + `</details>`
+    : '';
+  const steps = m.steps?.length
+    ? `<details class="sources" ${m.pending && !m.content ? 'open' : ''}><summary>Agent steps (${m.steps.length})</summary>` +
+      m.steps.map(s => `<div class="srcnote">${esc(s)}</div>`).join('') + `</details>`
+    : '';
+  const wait = m.pending && !m.content && !m.reasoning && !m.steps?.length
+    ? '<div class="waiting"><span class="pulse"></span>Working…</div>' : '';
+  const stopped = m.stopped ? '<div class="srcnote">Stopped</div>' : '';
+  const imgs = window.imagesHTML ? imagesHTML(m, i) : '';
+  return `<div class="msg assistant">${thinkHTML(m, i)}${steps}${wait}${fmt(m.content || '')}${imgs}${stopped}${srcs}</div>`;
+}
+
+function scrollEnd() { if (stick) $('#msgs').scrollTop = $('#msgs').scrollHeight; }
+
 function renderThread() {
   if (!cur || !cur.messages.length) {
     $('#thread').innerHTML = '<div class="empty">How can I help you today?</div>';
   } else {
-    $('#thread').innerHTML = cur.messages.map(m => {
-      const files = m.files?.length
-        ? `<div class="mfiles">${m.files.map(n => `<span class="chip">${esc(n)}</span>`).join('')}</div>` : '';
-      const body = m.role === 'assistant' ? fmt(m.content) : esc(m.content);
-      // Sources sit in a collapsed section under the answer; click "Sources" to open it.
-      const host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
-      const srcs = m.role === 'assistant' && (m.sources?.length || m.searchNote)
-        ? `<details class="sources"><summary>${m.sources?.length ? m.sources.length + ' source' + (m.sources.length === 1 ? '' : 's') : 'Web search'}</summary>` +
-          (m.sources || []).map(s =>
-            `<a class="src" href="${esc(s.url).replace(/"/g, '&quot;')}" target="_blank" rel="noopener"><b>${esc(host(s.url))}</b><span>${esc(s.title || s.url)}</span></a>`).join('') +
-          (m.searchNote ? `<div class="srcnote">${esc(m.searchNote)}</div>` : '') +
-          `</details>`
-        : '';
-      return `<div class="msg ${m.role}">${files}${body}${srcs}</div>`;
-    }).join('');
+    $('#thread').innerHTML = (cur.archived
+      ? '<div class="archbar">Archived chat, read only · <button data-unarch-cur>Unarchive</button></div>' : '') +
+      cur.messages.map(msgHTML).join('');
+    document.querySelectorAll('.think.on .tbody').forEach(b => b.scrollTop = b.scrollHeight);
   }
-  $('#msgs').scrollTop = $('#msgs').scrollHeight;
+  scrollEnd();
 }
 
-// ---- generation status ----
+// While a reply streams, only its own message is redrawn (once per frame), so the rest of the
+// thread, open panels and your scroll position are left alone.
+let frame = 0;
+function renderLive() {
+  if (frame) return;
+  frame = requestAnimationFrame(() => {
+    frame = 0;
+    if (!live || !cur || cur.id !== live.cid) return;
+    const el = $('#thread').lastElementChild;
+    const i = cur.messages.length - 1;
+    if (!el || !el.classList.contains('assistant')) { renderThread(); return; }
+    const tb = el.querySelector('.tbody');
+    const atEnd = !tb || tb.scrollHeight - tb.scrollTop - tb.clientHeight < 30;
+    const t = document.createElement('div');
+    t.innerHTML = msgHTML(cur.messages[i], i);
+    el.replaceWith(t.firstElementChild);
+    const nb = $('#thread').lastElementChild.querySelector('.tbody');
+    if (nb && atEnd) nb.scrollTop = nb.scrollHeight;
+    scrollEnd();
+  });
+}
+
+$('#msgs').addEventListener('scroll', () => {
+  const m = $('#msgs');
+  stick = m.scrollHeight - m.scrollTop - m.clientHeight < 80;
+});
+// Remember when you open or close a thinking panel, so new tokens don't undo it.
+$('#thread').addEventListener('click', e => {
+  if (e.target.closest('[data-unarch-cur]') && cur) { unarchiveChat(cur.id).catch(showErr); return; }
+  const s = e.target.closest('.think > summary');
+  if (s) thinkOpen[s.parentElement.dataset.k] = !s.parentElement.open;
+});
+
+// ---- watching a reply (works for replies started from any device or tab) ----
+
+function detach() {
+  if (live) { live.ctrl.abort(); live = null; }
+}
+
+async function attach(cid) {
+  detach();
+  if (!cur || cur.id !== cid) return;
+  const msg = cur.messages.at(-1);
+  if (!msg || msg.role !== 'assistant') return;
+  // The server replays every event from the start, so rebuild the message from scratch.
+  Object.assign(msg, {content: '', reasoning: '', steps: [], pending: true});
+  delete msg.sources; delete msg.searchNote; delete msg.timings; delete msg.stopped; delete msg.images;
+  const st = {cid, ctrl: new AbortController(), msg, toks: 0, first: null, lastT: null, status: '', t0: performance.now(), done: false};
+  live = st;
+  renderList();
+  let ended = false;
+  try {
+    const r = await fetch(`/api/chats/${enc(cid)}/live?after=0`, {headers: {'X-Dash-Key': key}, signal: st.ctrl.signal});
+    if (r.status === 204) { ended = true; return; }
+    if (!r.ok) throw new Error('Server returned ' + r.status);
+    const reader = r.body.getReader(), dec = new TextDecoder();
+    let buf = '';
+    for (;;) {
+      const {value, done} = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, {stream: true});
+      let i;
+      while ((i = buf.indexOf('\n\n')) >= 0) {
+        const chunk = buf.slice(0, i);
+        buf = buf.slice(i + 2);
+        for (const line of chunk.split('\n')) {
+          if (!line.startsWith('data:')) continue;
+          try { applyEvent(st, JSON.parse(line.slice(5))); } catch {}
+        }
+      }
+      renderLive();
+    }
+    ended = true;
+  } catch (e) {
+    if (e.name === 'AbortError') return;          // switched chats: the reply keeps going on the server
+    setTimeout(() => { if (cur && cur.id === cid && !live) attach(cid); }, 2000);   // dropped connection: retry
+  } finally {
+    if (live === st) live = null;
+    if (ended) {
+      // Reply finished: load the saved copy from the server.
+      if (st.done && st.msg.timings) {
+        lastLine = {cid, text: timingLine(st.msg)};
+      } else if (st.done) {
+        lastLine = {cid, text: st.msg.stopped ? 'Stopped' : 'Done'};
+      }
+      await openChat(cid, true).catch(() => {});
+      loadList().catch(() => {});
+    }
+  }
+}
+
+function timingLine(m) {
+  const tm = m.timings;
+  let line = `${m.stopped ? 'Stopped' : 'Done'} · ${tm.predicted_per_second.toFixed(1)} tok/s · ${tm.predicted_n} tokens`;
+  if (tm.prompt_per_second) line += ` · prompt ${tm.prompt_per_second.toFixed(0)} tok/s`;
+  if (tm.draft_n) line += ` · drafts ${Math.round(100 * tm.draft_n_accepted / tm.draft_n)}% accepted`;
+  return line;
+}
+
+function applyEvent(st, ev) {
+  const m = st.msg;
+  switch (ev.type) {
+    case 'status': st.status = ev.text; break;
+    case 'reasoning':
+    case 'content':
+      if (!st.first) st.first = ev.t;
+      st.lastT = ev.t; st.toks++;
+      if (ev.type === 'reasoning') m.reasoning += ev.text;
+      else {
+        if (m.reasoning && m.think_secs == null && st.first) m.think_secs = Math.round((ev.t - st.first) * 10) / 10;
+        m.content += ev.text;
+      }
+      break;
+    case 'step': m.steps.push(ev.text); st.status = ev.text; break;
+    case 'search': m.sources = ev.sources || []; m.searchNote = ev.note || null; break;
+    case 'image': (m.images ||= []).push(ev.image); st.status = ''; break;
+    case 'timings': m.timings = ev.timings; break;
+    case 'error': m.content += (m.content ? '\n\n' : '') + '⚠ ' + ev.message; break;
+    case 'done': m.pending = false; m.stopped = ev.stopped; st.done = true; break;
+  }
+}
+
+// ---- status line under the thread ----
 
 function showGen() {
-  if (!gen) return;
-  const now = performance.now();
-  if (!gen.tFirst) {
-    $('#gen').innerHTML = `<span class="pulse"></span>Processing prompt… ${((now - gen.t0) / 1000).toFixed(1)}s`;
-  } else {
-    const secs = (now - gen.tFirst) / 1000;
-    const rate = secs > 0 ? gen.n / secs : 0;
-    $('#gen').innerHTML = `<span class="pulse"></span>Generating · ${rate.toFixed(1)} tok/s · ${gen.n} tokens`;
+  const mine = live && cur && live.cid === cur.id;
+  $('#send').textContent = mine ? 'Stop' : 'Send';
+  $('#send').classList.toggle('stop', !!mine);
+  if (!mine) {
+    let t = lastLine && cur && lastLine.cid === cur.id ? lastLine.text : '';
+    const a = cur?.messages.at(-1);
+    if (!t && a?.role === 'assistant' && a.timings?.predicted_per_second) t = timingLine(a);
+    $('#gen').textContent = t;
+    return;
   }
-}
-
-function finishGen() {
-  clearInterval(genTimer);
-  if (!gen) return;
-  const tm = gen.timings;
-  const word = gen.stopped ? 'Stopped' : 'Done';
-  let line;
-  if (gen.n === 0) {
-    line = gen.stopped ? 'Stopped before any output' : 'No output';
-  } else if (tm && tm.predicted_per_second) {
-    line = `${word} · ${tm.predicted_per_second.toFixed(1)} tok/s · ${tm.predicted_n} tokens`;
-    if (tm.prompt_per_second) line += ` · prompt ${tm.prompt_per_second.toFixed(0)} tok/s`;
+  const m = live.msg;
+  const secs = Math.floor((performance.now() - live.t0) / 1000);
+  const rate = live.first && live.lastT > live.first ? (live.toks / (live.lastT - live.first)).toFixed(1) : null;
+  let s;
+  if (m.steps.length && !m.content) {
+    s = `Designing · ${Math.floor(secs / 60)}m ${secs % 60}s · ${m.steps.length} steps · ${esc(m.steps.at(-1).slice(0, 90))}`;
+  } else if (!live.first) {
+    s = `${esc(live.status || 'Starting')}… ${secs}s`;
+  } else if (!m.content) {
+    s = `Thinking · ${m.reasoning.trim().split(/\s+/).length} words${rate ? ' · ' + rate + ' tok/s' : ''}`;
   } else {
-    const secs = (performance.now() - gen.tFirst) / 1000;
-    line = `${word} · ${(secs > 0 ? gen.n / secs : 0).toFixed(1)} tok/s · ${gen.n} tokens`;
+    s = `Generating · ${rate ?? '—'} tok/s · ${live.toks} tokens`;
   }
-  $('#gen').textContent = line;
-  gen = null;
+  $('#gen').innerHTML = `<span class="pulse"></span>${s}`;
 }
+setInterval(showGen, 250);
 
 // ---- sending messages ----
 
 // What the model sees for an earlier message: the attached file text comes before the question.
-const toApi = m => ({role: m.role, content: m.ctx ? m.ctx + '\n\n' + m.content : m.content});
+const toApi = m => ({role: m.role, content: (m.ctx ? m.ctx + '\n\n' + m.content : m.content) +
+  (m.images?.length ? '\n\n' + m.images.map(g => `[Generated image${g.kind === 'hq' ? ' (HQ)' : ''}: ${g.prompt}]`).join('\n') : '')});
 
 async function send() {
   const text = $('#inp').value.trim();
   if (!text && !pending.length) return;
+  if (!cur) newChat();
+  if (cur.archived) { showErr(new Error('This chat is archived. Click Unarchive to continue it.')); return; }
+  if (live && live.cid === cur.id) return;
+  if (cur.messages.at(-1)?.pending) { showErr(new Error('This chat is still answering. Wait for it or press Stop.')); return; }
   const files = pending;
   pending = [];
   renderChips();
   $('#inp').value = '';
   fitInput();
-  if (!cur) newChat();
 
   const texts = files.filter(a => a.kind === 'text');
   const images = files.filter(a => a.kind === 'image');
@@ -505,98 +973,42 @@ async function send() {
     `--- File: ${a.name}${a.truncated ? ' (trimmed to fit)' : ''} ---\n${a.text}\n--- End of ${a.name} ---`).join('\n\n');
 
   if (!cur.messages.length) cur.title = (text || files[0]?.name || 'New chat').slice(0, 40);
-  cur.messages.push({role: 'user', content: userText, files: files.map(a => a.name), ctx});
-  const reply = {role: 'assistant', content: ''};
-  cur.messages.push(reply);
+  const user = {role: 'user', content: userText, files: files.map(a => a.name), ctx};
+  const history = cur.messages.filter(m => !m.pending).map(toApi);
+  const last = toApi(user);
+  const imageParts = images.map(a => ({type: 'image_url', image_url: {url: a.dataUrl}}));
+  const lastMsg = imageParts.length ? {role: 'user', content: [{type: 'text', text: last.content}, ...imageParts]} : last;
 
-  ctrl = new AbortController();
-  gen = {t0: performance.now(), tFirst: 0, n: 0, timings: null, stopped: false};
-  clearInterval(genTimer);
-  genTimer = setInterval(showGen, 250);
-  showGen();
-  $('#send').textContent = 'Stop';
-  $('#send').classList.add('stop');
+  cur.messages.push(user, {role: 'assistant', content: '', reasoning: '', steps: [], pending: true});
+  stick = true;
+  lastLine = null;
   renderThread();
   try {
-    const history = cur.messages.slice(0, -2).map(toApi);
-    const last = toApi(cur.messages[cur.messages.length - 2]);
-    const imageParts = images.map(a => ({type: 'image_url', image_url: {url: a.dataUrl}}));
-    const lastMsg = imageParts.length
-      ? {role: 'user', content: [{type: 'text', text: last.content}, ...imageParts]}
-      : last;
-
-    const r = await fetch('/api/chat', {
-      method: 'POST', signal: ctrl.signal,
-      headers: {'Content-Type': 'application/json', 'X-Dash-Key': key},
-      body: JSON.stringify({messages: [...history, lastMsg], temperature: 0.7, top_p: 0.8})
-    });
-    if (r.status === 401) throw new Error('Access key not accepted. Reload the page to enter it again.');
-    if (!r.ok) {
-      const t = await r.text();
-      let msg = t;
-      try { const j = JSON.parse(t); msg = j.error?.message || j.detail || t; } catch {}
-      throw new Error(msg);
-    }
-    const reader = r.body.getReader(), dec = new TextDecoder();
-    let srcs = null;   // search sources sent by the server before the answer
-    let buf = '';
-    while (true) {
-      const {value, done} = await reader.read();
-      if (done) break;
-      buf += dec.decode(value, {stream: true});
-      let i;
-      while ((i = buf.indexOf('\n')) >= 0) {
-        const line = buf.slice(0, i).trim();
-        buf = buf.slice(i + 1);
-        if (!line.startsWith('data:')) continue;
-        const data = line.slice(5).trim();
-        if (!data || data === '[DONE]') continue;
-        try {
-          const j = JSON.parse(data);
-          if (j.error) reply.content += '\n[error: ' + j.error.message + ']';
-          if (j.timings) gen.timings = j.timings;
-          if (j.search) srcs = j.search;
-          const t = j.choices?.[0]?.delta?.content;
-          if (t) {
-            reply.content += t;
-            if (!gen.tFirst) gen.tFirst = performance.now();
-            gen.n++;
-          }
-        } catch {}
-      }
-      renderThread();
-    }
-    if (srcs) {
-      reply.sources = srcs.sources || [];
-      reply.searchNote = srcs.note || null;
-      renderThread();
-    }
+    await api(`/api/chats/${enc(cur.id)}/send`, {method: 'POST', body: JSON.stringify({
+      messages: [...history, lastMsg], user, title: cur.title, project: cur.project || null,
+      temperature: 0.7, top_p: 0.8,
+    })});
   } catch (e) {
-    if (e.name !== 'AbortError') reply.content += (reply.content ? '\n\n' : '') + '⚠ ' + e.message;
-  } finally {
-    ctrl = null;
-    finishGen();
-    $('#send').textContent = 'Send';
-    $('#send').classList.remove('stop');
+    cur.messages.splice(-2, 2);
     renderThread();
-    saveChat().catch(showErr);
+    $('#inp').value = text;
+    showErr(e);
+    return;
   }
+  if (!list.some(c => c.id === cur.id)) list.unshift({id: cur.id, title: cur.title, updated: Date.now() / 1000, project: cur.project || null, live: true});
+  attach(cur.id);
 }
 
-$('#new').onclick = newChat;
+async function stop() {
+  if (!live) return;
+  await api(`/api/chats/${enc(live.cid)}/stop`, {method: 'POST'}).catch(showErr);
+}
+
+$('#new').onclick = () => newChat();
+$('#newproj').onclick = () => newProject().catch(showErr);
 $('#search-btn').onclick = toggleSearch;
 $('#search').oninput = () => searching && runSearch();
-$('#list').onclick = e => {
-  const row = e.target.closest('.item');
-  if (!row) return;
-  const id = row.dataset.id;
-  if (e.target.classList.contains('x')) deleteChat(id).catch(showErr);
-  else openChat(id).then(() => { if (searching) runSearch(); }).catch(showErr);
-};
-$('#send').onclick = () => {
-  if (ctrl) { if (gen) gen.stopped = true; ctrl.abort(); }
-  else send();
-};
+$('#send').onclick = () => { if (live && cur && live.cid === cur.id) stop(); else send(); };
 $('#inp').onkeydown = e => {
   if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
 };
@@ -607,6 +1019,18 @@ function fitInput() {
   t.style.height = Math.min(t.scrollHeight, 200) + 'px';
 }
 $('#inp').addEventListener('input', fitInput);
+
+// Coming back to the tab (or waking a phone): pick up a reply that is still running.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible' || !cur || live) return;
+  if (cur.messages.at(-1)?.pending) openChat(cur.id, true).catch(() => {});
+});
+// Keep the sidebar's "answering" dots current, including replies started elsewhere.
+setInterval(() => {
+  const busy = searching || document.querySelector('input.ren') || $('#menu').style.display === 'block';
+  if (!busy && document.visibilityState === 'visible') loadList().catch(() => {});
+}, 10000);
+
 
 // ---- stats panel ----
 
@@ -627,8 +1051,8 @@ function drawStats(s) {
        <div class="row"><span>This month</span><b>${v(p.month_kwh, ' kWh')}</b></div>
        <div class="row"><span>Projected month</span><b>${money(p.month_projected)}</b></div>
        <div class="row"><span>Today</span><b>${v(p.today_kwh, ' kWh')} · ${money(p.cost_today)}</b></div>
-       <div class="row"><span>Rate</span><b>${p.rate == null ? '—' : '$' + p.rate.toFixed(3) + ' / kWh'}</b></div>
-       <div class="row"><span>Now</span><b>${p.watts == null || p.rate == null ? '—' : v(rnd(p.watts), ' W') + ' · $' + (p.watts / 1000 * p.rate).toFixed(3) + '/hr'}</b></div>
+       <div class="row"><span>Period</span><b>${p.tier ? esc(p.tier[0].toUpperCase() + p.tier.slice(1)) + ' · ' + (p.rate_now * 100).toFixed(2) + '¢' : '—'}</b></div>
+       <div class="row"><span>Now</span><b>${p.watts == null || p.rate_now == null ? '—' : v(rnd(p.watts), ' W') + ' · $' + (p.watts / 1000 * p.rate_now).toFixed(3) + '/hr'}</b></div>
        <div class="row"><span>${esc(p.name || 'Plug')}</span><b class="${p.on ? 'ok' : ''}">${p.on ? 'on' : 'off'}</b></div>`;
 
   const gpus = s.gpus.map(g => `
@@ -641,6 +1065,12 @@ function drawStats(s) {
       <div class="row"><span>Power</span><b>${v(rnd(g.power), ' W')} / ${v(rnd(g.power_limit), ' W')}</b></div>
     </div>`).join('');
 
+  const fanRows = (s.fans || []).filter(f => f.rpm > 0).map(f =>
+    `<div class="row"><span>${esc(f.label)}</span><b>${f.rpm == null ? '—' : f.rpm + ' RPM'}</b></div>`).join('')
+    || '<div class="row"><span>No fan sensors found</span></div>';
+  const fanCard = `<div class="card"><h4>Motherboard fans</h4>${fanRows}
+    <div class="fanbtns"><button data-fan="max">Max</button><button data-fan="auto">Auto</button></div></div>`;
+
   const svc = (s.services || []).map(x =>
     `<div class="row"><span>${esc(x.name)}</span><b class="${x.state === 'active' ? 'ok' : x.state === 'failed' ? 'hot' : ''}">${esc(x.state)}</b></div>`).join('')
     || '<div class="row"><span>No service data</span></div>';
@@ -649,9 +1079,23 @@ function drawStats(s) {
   const mlState = ml.state === 'ready' ? 'ok' : ml.state === 'loading' ? 'warn' : 'hot';
   const modelCard = `<div class="card"><h4>Model</h4>
     <div class="row"><span>${esc(ml.name || 'Model')}</span><b class="${mlState}">${esc(ml.state || 'unknown')}</b></div>
-    <div class="row"><span>Context in use</span><b>${ml.ctx_total ? (ml.ctx_used || 0).toLocaleString() + ' / ' + ml.ctx_total.toLocaleString() : '—'}</b></div>
+    <div class="row"><span>Context in use</span><b title="${ml.ctx_used == null ? 'This llama.cpp build does not report it; see /api/debug/slots' : 'Tokens cached across all slots'}">${ml.ctx_total ? (ml.ctx_used == null ? '—' : ml.ctx_used.toLocaleString()) + ' / ' + ml.ctx_total.toLocaleString() : '—'}</b></div>
     <div class="bar"><i style="width:${pct(ml.ctx_used || 0, ml.ctx_total || 0)}%"></i></div>
-    <div class="row"><span>Requests</span><b>${ml.busy || 0} of ${ml.slots || 0} busy</b></div></div>`;
+    <div class="row"><span>Requests</span><b>${ml.busy || 0} of ${ml.slots || 0} busy</b></div>
+    ${ml.np_mode ? `<div class="row" style="align-items:center"><span>Slot mode</span><b>${ml.np_mode === 1 ? '1 slot · full context' : '2 slots · shared'}</b></div>
+      <div class="fanbtns"><button data-np="1" ${ml.np_mode === 1 ? 'disabled' : ''} title="One request at a time, 131k context (long agent runs)">1 slot</button><button data-np="2" ${ml.np_mode === 2 ? 'disabled' : ''} title="Two requests at once, 98k shared (Discord + dashboard)">2 slots</button></div>` : ''}
+    ${(ml.slot_states || []).length > 1 ? `<div class="row"><span>Slots</span><b>${ml.slot_states.map((x, i) => `${i}: <span class="${x === 'busy' ? 'warn' : ''}">${x}</span>`).join(' · ')}</b></div>` : ''}</div>`;
+  const tk = s.tokens || {};
+  const kfmt = n => n == null ? '—' : n >= 1e6 ? +(n / 1e6).toFixed(2) + 'M' : n >= 1e3 ? +(n / 1e3).toFixed(1) + 'k' : String(n);
+  const tokCard = `<div class="card"><h4>Tokens</h4>
+    <div class="big">${kfmt(tk.today ? tk.today.prompt + tk.today.generated : null)}</div>
+    <div class="row"><span>Today, generated</span><b>${kfmt(tk.today?.generated)}</b></div>
+    <div class="row"><span>Today, prompt</span><b>${kfmt(tk.today?.prompt)}</b></div>
+    <div class="row"><span>Last 7 days</span><b>${kfmt(tk.week)}</b></div>
+    <div class="row"><span>All time</span><b>${kfmt(tk.total)}</b></div>
+    <div class="row"><span>Last gen speed</span><b>${tk.tps == null ? '—' : tk.tps + ' tok/s'}</b></div>
+    ${tk.spec && tk.spec.drafted ? `<div class="row"><span>MTP drafts accepted</span><b title="${tk.spec.accepted.toLocaleString()} of ${tk.spec.drafted.toLocaleString()} since llama-server started">${Math.round(100 * tk.spec.accepted / tk.spec.drafted)}%${tk.spec.recent != null ? ' · last ' + tk.spec.recent + '%' : ''}</b></div>` : ''}
+    ${tk.up === false ? '<div class="row"><span>Counter</span><b class="warn">no /metrics</b></div>' : ''}</div>`;
   const gpuW = s.gpus.reduce((a, g) => a + (g.power || 0), 0);
   const wall = p.watts;
   const sysCard = `<div class="card"><h4>Whole system</h4>
@@ -661,17 +1105,19 @@ function drawStats(s) {
 
   const c = s.cpu, m = s.mem, d = s.disk;
   $('#stats').innerHTML = `
-    <div class="card"><h4>Electricity</h4>${plug}</div>
+    <div class="card"><h4>Electricity · GVEC TOU</h4>${plug}</div>
     ${svcCard}
     ${modelCard}
+    ${tokCard}
     ${sysCard}
     ${gpus}
     <div class="card"><h4>CPU</h4>
       <div class="big ${heat(c.temp)}">${v(rnd(c.temp), '°C')}</div>
       <div class="row"><span>Load</span><b>${c.percent.toFixed(0)}%</b></div>
       <div class="bar"><i style="width:${c.percent}%"></i></div>
-      <div class="row"><span>Threads</span><b>${v(c.threads)}</b></div>
+      <div class="row"><span>Threads</span><b>${c.cores.length}</b></div>
       <div class="row"><span>Clock</span><b>${v(rnd(c.freq), ' MHz')}</b></div>
+      <div class="row"><span>Package power</span><b>${c.package_w == null ? '—' : c.package_w.toFixed(1) + ' W'}</b></div>
       <div class="row"><span>Load avg</span><b>${c.load.map(x => x.toFixed(2)).join(' / ')}</b></div>
     </div>
     <div class="card"><h4>Memory</h4>
@@ -692,22 +1138,12 @@ function drawStats(s) {
 // ---- ARCTIC case fans ----
 
 let lastArc = null;
-let fanControl = false;
 
-// Fans card: ARCTIC channels when the fanctl daemon is running, plus motherboard fans.
-function drawArc(arc, fans, control) {
+function drawArc(arc, fans) {
   const box = $('#arc');
   lastArc = arc;
-  fanControl = control;
   // Don't redraw while a name is being typed or a slider is being used.
-  if (box.contains(document.activeElement)) return;
-  if (!arc) {
-    const mobo = (fans || []).filter(f => f.rpm > 0).map(f =>
-      `<div class="row"><span>${esc(f.label)}</span><b>${f.rpm} RPM</b></div>`).join('');
-    box.innerHTML = mobo || control ? `<div class="card"><h4>Fans</h4>${mobo || '<div class="row"><span>No fan sensors found</span></div>'}
-      ${control ? '<div class="fanbtns"><button data-all="max">Max</button><button data-all="auto">Auto</button></div>' : ''}</div>` : '';
-    return;
-  }
+  if (!arc || box.contains(document.activeElement)) return;
   const shown = (arc.channels || []).filter(ch => ch.name !== 'Unused' && (ch.rpm > 0 || ch.mode === 'manual'));
   const rows = shown.map(ch => {
     const manual = ch.mode === 'manual';
@@ -754,12 +1190,12 @@ $('#arc').addEventListener('change', async e => {
   } catch (err) { showErr(err); }
 });
 
-// Max and Auto for every fan: motherboard (FAN_SCRIPT, when set) and each named ARCTIC channel.
+// Max and Auto for every fan: motherboard (llm-fans) and each named ARCTIC channel.
 $('#arc').addEventListener('click', async e => {
   const mode = e.target.dataset.all;
   if (!mode) return;
   try {
-    if (fanControl) await api('/api/fans/' + mode, {method: 'POST'});
+    await api('/api/fans/' + mode, {method: 'POST'});
     for (const ch of (lastArc?.channels || []).filter(c => c.name !== 'Unused')) {
       const body = mode === 'max' ? {mode: 'manual', pct: 100} : {mode: 'auto'};
       await api('/api/arctic/' + ch.id, {method: 'POST', body: JSON.stringify(body)});
@@ -797,7 +1233,7 @@ async function poll() {
     if (!r.ok) throw new Error(r.status);
     const sj = await r.json();
     drawStats(sj);
-    drawArc(sj.arctic, sj.fans, sj.fan_control);
+    drawArc(sj.arctic, sj.fans);
     applyCollapsed();
     $('#dot').style.background = 'var(--ok)';
   } catch {
@@ -822,6 +1258,19 @@ async function power(action) {
     alert(action === 'shutdown' ? 'Shutting down. The dashboard will go offline.' : 'Restarting. The dashboard will be back in a few minutes.');
   } catch (e) { showErr(e); }
 }
+$('#stats').onclick = async e => {
+  const np = e.target.dataset.np;
+  if (np) {
+    if (!confirm(`Switch llama-server to ${np} slot${np === '1' ? ' (full 131k context)' : 's (98k shared)'}? The model reloads, about 2 minutes offline.`)) return;
+    try { const r = await api('/api/llama/np/' + np, {method: 'POST'}); alert(r.message || 'Switching'); }
+    catch (err) { showErr(err); }
+    return;
+  }
+  const mode = e.target.dataset.fan;
+  if (!mode) return;
+  try { await api('/api/fans/' + mode, {method: 'POST'}); }
+  catch (err) { showErr(err); }
+};
 $('#restart').onclick = () => power('restart');
 $('#shutdown').onclick = () => power('shutdown');
 
@@ -829,11 +1278,152 @@ $('#shutdown').onclick = () => power('shutdown');
 
 (async () => {
   if (!key) await askKey();
+  await migrateLocal();
   await loadList().catch(showErr);
   renderThread();
 })();
 poll();
 setInterval(poll, 2000);
 </script>
+<div id="menu"></div>
+<!-- >>> model-switch v4 >>> -->
+<style>
+#mpick{display:inline-flex;align-items:center;gap:6px;align-self:flex-end;margin-bottom:6px;padding:3px 4px 3px 9px;
+  border:1px solid transparent;border-radius:999px;color:var(--mute,#777);font-size:13px;white-space:nowrap}
+#mpick:hover{border-color:var(--line,#ddd);background:var(--hover,rgba(0,0,0,.04))}
+#mpick select{appearance:none;-webkit-appearance:none;border:0;background:transparent;color:inherit;font:inherit;
+  cursor:pointer;outline:0;max-width:170px;field-sizing:content;padding:0 14px 0 0;
+  background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);
+  background-position:calc(100% - 7px) 55%,calc(100% - 3px) 55%;background-size:4px 4px;background-repeat:no-repeat}
+#mpick select:disabled{cursor:progress}
+#mpick .dot{width:7px;height:7px;border-radius:50%;background:#999;flex:none}
+#mpick .dot.ready{background:#2e9b5b}
+#mpick .dot.loading{background:#d9a23a;animation:mpick 1s infinite}
+#mpick .dot.offline{background:#c94a3c}
+@keyframes mpick{50%{opacity:.3}}
+#tokmodels{margin-top:10px;padding-top:8px;border-top:1px solid var(--line,#ddd)}
+#tokmodels .tm-h{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute,#888);margin-bottom:4px}
+#tokmodels .tm-m{margin:6px 0 2px;font-weight:600;font-size:13px;display:flex;align-items:center;gap:6px}
+#tokmodels .tm-m i{width:6px;height:6px;border-radius:50%;background:#2e9b5b;display:inline-block}
+#tokmodels .row{font-size:12.5px}
+</style>
+<script>
+(() => {
+  const k = () => (typeof key !== 'undefined' && key) || localStorage.getItem('dashKey') || '';
+  const short = l => (l || '').replace(/-(UD-)?(I?Q\d[A-Z0-9_]*|F16|BF16|F32)$/i, '');
+  const box = document.querySelector('#compose .box') || (document.getElementById('send') || {}).parentNode;
+  if (!box) return;
+  const pick = document.createElement('span');
+  pick.id = 'mpick';
+  pick.innerHTML = '<span class="dot"></span><select aria-label="Model"></select>';
+  const send = document.getElementById('send');
+  if (send && send.parentNode === box) box.insertBefore(pick, send); else box.appendChild(pick);
+  const sel = pick.querySelector('select'), dot = pick.querySelector('.dot');
+  let current = null, models = [], switching = null;
+
+  function fill(d) {
+    if (document.activeElement === sel) return;
+    sel.innerHTML = '';
+    for (const m of models) {
+      const o = document.createElement('option');
+      o.value = m.name; o.title = m.label;
+      o.textContent = (switching === m.name ? 'Loading ' : '') + short(m.label);
+      sel.appendChild(o);
+    }
+    sel.value = switching || current || '';
+    sel.disabled = !!switching || models.length < 2;
+  }
+
+  async function load() {
+    try {
+      const r = await fetch('/api/models', {headers: {'X-Dash-Key': k()}});
+      if (!r.ok) return;
+      const d = await r.json();
+      models = d.models || []; current = d.current;
+      const st = switching ? 'loading' : (d.state || 'offline');
+      if (switching && d.current === switching && d.state === 'ready') switching = null;
+      dot.className = 'dot ' + (switching ? 'loading' : st);
+      pick.title = (d.label || 'unknown model') + ' · ' + (switching ? 'loading' : st);
+      fill(d);
+    } catch (e) {}
+  }
+
+  sel.onchange = async () => {
+    const name = sel.value, m = models.find(x => x.name === name);
+    if (!m || name === current) return;
+    if (!confirm(`Switch the model to ${m.label}?\n\nChat, the Discord bot and the agents pause for 2–10 minutes while it loads.`)) {
+      sel.value = current || ''; sel.blur(); return;
+    }
+    switching = name; sel.blur(); fill(); dot.className = 'dot loading';
+    try {
+      const r = await fetch('/api/models/' + encodeURIComponent(name), {method: 'POST', headers: {'X-Dash-Key': k()}});
+      if (!r.ok) {
+        const d = await r.json().catch(() => ({}));
+        switching = null; alert('Switch failed: ' + (d.detail || r.status));
+      }
+    } catch (e) { switching = null; alert('Switch failed: ' + e); }
+    load();
+  };
+
+  load();
+  setInterval(load, 5000);
+})();
+// ---- tokens per model: a "By model" section at the bottom of the Tokens card ----
+(() => {
+  const k = () => (typeof key !== 'undefined' && key) || localStorage.getItem('dashKey') || '';
+  const short = l => (l || '').replace(/-(UD-)?(I?Q\d[A-Z0-9_]*|F16|BF16|F32)$/i, '');
+  const fmt = n => n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'k' : String(n || 0);
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+  const stats = document.getElementById('stats');
+  if (!stats) return;
+  let html = '';
+
+  function build(d) {
+    if (!d.models || !d.models.length) {
+      html = '<div class="tm-h">By model</div><div class="row"><span>Counting starts with the next reply</span></div>';
+      return;
+    }
+    html = '<div class="tm-h">By model</div>' + d.models.map(m => {
+      const t = m.today.gen + m.today.prompt, w = m.week.gen + m.week.prompt, a = m.all.gen + m.all.prompt;
+      return `<div class="tm-m" title="${esc(m.label)}">${m.label === d.current ? '<i title="running"></i>' : ''}${esc(short(m.label))}</div>
+        <div class="row"><span>Today</span><b>${fmt(t)} <small>(${fmt(m.today.gen)} out)</small></b></div>
+        <div class="row"><span>7 days · all</span><b>${fmt(w)} · ${fmt(a)}</b></div>
+        <div class="row"><span>Last speed</span><b>${m.speed ? m.speed.toFixed(1) + ' tok/s' : '—'}</b></div>`;
+    }).join('');
+  }
+
+  function place() {
+    if (!html) return;
+    const cards = [...stats.querySelectorAll('.card')];
+    let card = cards.find(c => /^tokens\b/i.test((c.querySelector('h4') || {}).textContent?.trim() || ''));
+    if (!card) {                       // no Tokens card on this dashboard: add a small one after Model
+      card = stats.querySelector('#tokcard');
+      if (!card) {
+        card = document.createElement('div'); card.className = 'card'; card.id = 'tokcard';
+        card.innerHTML = '<h4>Tokens</h4>';
+        const model = cards.find(c => /^model\b/i.test((c.querySelector('h4') || {}).textContent?.trim() || ''));
+        model ? model.after(card) : stats.appendChild(card);
+      }
+    }
+    let box = card.querySelector('#tokmodels');
+    if (!box) { box = document.createElement('div'); box.id = 'tokmodels'; card.appendChild(box); }
+    if (box.innerHTML !== html) box.innerHTML = html;
+  }
+
+  async function load() {
+    try {
+      const r = await fetch('/api/tokens/models', {headers: {'X-Dash-Key': k()}});
+      if (r.ok) { build(await r.json()); place(); }
+    } catch (e) {}
+  }
+  new MutationObserver(place).observe(stats, {childList: true});
+  load();
+  setInterval(load, 15000);
+})();
+</script>
+<!-- <<< model-switch v4 <<< -->
+<script src="/static/chat_extras.js"></script>
+<script src="/static/files/file_reader.js"></script>
+<script src="/static/agent/agent_tab.js"></script>
 </body>
 </html>
