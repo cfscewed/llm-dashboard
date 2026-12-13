@@ -50,7 +50,7 @@ PROJECTS = Path(os.environ.get("AGENT_PROJECTS", str(Path.home() / "agent-projec
 RESULT_CHARS = 14_000        # one tool result, as the gathering rounds see it
 TOTAL_CHARS = 90_000         # everything handed to the reply
 FILE_CHARS = 60_000          # one file, as the reply sees it
-NOTE_RE = re.compile(r"^_🐙 GitHub[^\n]*_\n*", re.M)
+NOTE_RE = re.compile(r"^[_*]🐙 GitHub[^\n]*[_*]\n*", re.M)
 CMD_RE = re.compile(r"(?:^|\n\n)\s*/github\b[ \t]*", re.I)
 HINT_RE = re.compile(
     r"github|git\s*hub|\brepos?\b|repositor|pull\s*requests?|\bPRs?\b|\bissue\s*#?\d+|\bcommits?\b|"
@@ -81,7 +81,7 @@ def setup(app_globals):
                 read = None
                 print(f"github: skipped ({e!r})", flush=True)
             if read:
-                job.push({"type": "content", "text": "_🐙 GitHub: " + read + "_\n\n"})
+                job.push({"type": "content", "text": "*🐙 GitHub: " + read.replace("*", "") + "*\n\n"})
             return await orig(job, body, *a, **kw)
 
         app_globals["stream_llama"] = stream_llama
