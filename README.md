@@ -14,6 +14,12 @@ A V100 version of the whole server, with this dashboard built in, is at [v100-ll
 - Long requests are measured with llama-server's tokenizer and trimmed to fit the context
 - Optional KiCad design route: "design a board..." requests go to a local KiCad agent (`KICAD_AGENT_DIR`)
 
+**GitHub**
+- The chat can read your GitHub before it answers: repos, files, folders, issues, pull requests with diffs, commits and code search. Start a message with `/github`, or just mention a repo, PR, issue or commit. Read-only
+- 🐙 GitHub panel in the sidebar: connect a token, list your repos, ask about one, or clone it into `~/agent-projects` for the Agent tab
+- One login for everything: the token is stored by `gh auth login` (`~/.config/gh/hosts.yml`), and git, the Agent tab and OpenCode use it to push and open pull requests. It never goes to the browser or the model
+- `opencode-skills/github-workflow` teaches OpenCode the branch, commit, push, `gh pr create` routine
+
 **Models**
 - Model picker next to Send: switches llama-server between the units in `/etc/llm-models` (through `llm-switch`), with a status dot
 - Tokens per model (today, 7 days, all time) and last speed, read from llama-server `--metrics`
@@ -38,6 +44,8 @@ A V100 version of the whole server, with this dashboard built in, is at [v100-ll
 | `file_reader.py`, `static/files/file_reader.js` | Archive, PDF and Office attachments |
 | `context_fit.py` | Trims requests to fit the context |
 | `agent_tab.py`, `static/agent/` | Agent tab (OpenCode proxy) |
+| `github_tools.py`, `static/github/` | GitHub lookups in the chat and the 🐙 GitHub panel |
+| `opencode-skills/github-workflow/SKILL.md` | OpenCode skill for git and gh (copy to `~/.config/opencode/skills/`) |
 | `llm-dashboard.sudoers` | Sudo rule for the power, fan, model and slot buttons |
 
 ## Install
@@ -79,9 +87,22 @@ with `--metrics` for the per-model token counts.
 | `FILES_MAX_CHARS` | `240000` | Characters kept per attached file |
 | `CTX_FIT`, `CTX_REPLY_RESERVE` | `1`, `16384` | Context trimming on/off, tokens kept free for the reply |
 | `OPENCODE_URL`, `OPENCODE_PASSWORD` | none | OpenCode server for the Agent tab |
+| `GITHUB_AUTO` | `1` | `0` = only messages starting with `/github` read GitHub |
+| `GITHUB_ROUNDS` | `6` | GitHub lookup rounds before a reply |
+| `GITHUB_TOKEN` | gh's login | Token for the chat's GitHub lookups, if you don't use `gh auth login` |
 | `KICAD_AGENT_DIR` | `~/kicad-agent` | Optional KiCad design agent |
 | `PLUG_IP`, `TAPO_EMAIL`, `TAPO_PASSWORD` | none | Optional energy plug |
 
 The Services card lists `llama-server`, `llm-dashboard` and `p100-power` (edit `SERVICE_UNITS` near the top of `app.py` to change them).
+
+## GitHub setup
+
+1. Make a fine-grained token at github.com → Settings → Developer settings → Fine-grained tokens: pick your repos and give
+   *Contents*, *Pull requests* and *Issues* "Read and write" (add *Actions* read for CI status).
+2. Install the GitHub CLI (`sudo apt install gh` from [cli.github.com](https://github.com/cli/cli/blob/trunk/docs/install_linux.md)) on the dashboard machine.
+3. Either paste the token in the 🐙 GitHub panel, or run
+   `gh auth login --with-token --insecure-storage < token.txt && gh auth setup-git` as the user the dashboard runs as.
+   (`--insecure-storage` keeps it in `~/.config/gh/hosts.yml`, mode 600, so system services can read it without a desktop keyring.)
+4. For OpenCode: `mkdir -p ~/.config/opencode/skills && cp -r opencode-skills/github-workflow ~/.config/opencode/skills/`
 
 Never commit your env file or API keys.
