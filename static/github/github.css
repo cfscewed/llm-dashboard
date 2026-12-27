@@ -1,0 +1,39 @@
+/* GitHub (dash_github_v1). Uses the dashboard's own colour variables. */
+.gh-ov[hidden],.gh-ov [hidden]{display:none!important}
+.gh-float{position:fixed;left:12px;bottom:52px;z-index:50}
+.gh-ov{position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center}
+.gh-win{width:min(820px,94vw);height:min(720px,90vh);background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.25);display:flex;flex-direction:column;overflow:hidden}
+.gh-head{display:flex;align-items:baseline;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.gh-head b{font-size:16px}
+.gh-who{flex:1;font-size:13px;color:var(--mute)}
+.gh-who b{color:var(--ink);font-size:13px}
+.gh-x{border:0;background:none;color:var(--mute);font-size:16px;cursor:pointer}
+.gh-connect{padding:16px 18px;font-size:14px;overflow:auto}
+.gh-connect a{color:var(--accent)}
+.gh-row,.gh-bar{display:flex;gap:8px}
+.gh-row input,.gh-bar input{flex:1;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;font-size:13px}
+.gh-row input{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.gh-win button,.gh-acts a{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:6px 11px;font:inherit;font-size:13px;cursor:pointer;text-decoration:none}
+.gh-win button:hover,.gh-acts a:hover{border-color:var(--mute)}
+.gh-win button:disabled{opacity:.5;cursor:wait}
+.gh-win .gh-x{border:0;background:none;padding:0}
+.gh-weak{color:var(--mute)!important}
+.gh-small{font-size:12px;color:var(--mute)}
+.gh-main{flex:1;display:flex;flex-direction:column;min-height:0}
+.gh-bar{padding:12px 18px}
+.gh-list{flex:1;overflow:auto;padding:0 12px 8px}
+.gh-item{padding:10px 12px;border-radius:10px;border:1px solid transparent;margin-bottom:4px}
+.gh-item:hover{background:var(--panel);border-color:var(--line)}
+.gh-t{display:flex;align-items:baseline;gap:8px}
+.gh-t b{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13.5px}
+.gh-tag{font-size:11px;color:var(--mute);border:1px solid var(--line);border-radius:6px;padding:0 5px}
+.gh-when{margin-left:auto;font-size:12px;color:var(--mute)}
+.gh-d{font-size:12.5px;color:var(--mute);margin-top:2px}
+.gh-acts{display:flex;gap:6px;margin-top:7px}
+.gh-acts button,.gh-acts a{padding:3px 9px;font-size:12.5px}
+.gh-none{padding:14px;color:var(--mute);font-size:13px}
+.gh-help{font-size:12px;color:var(--mute);padding:10px 18px;border-top:1px solid var(--line)}
+.gh-help code,.gh-small code{font-size:11.5px}
+.gh-msg{font-size:12.5px;padding:0 18px;min-height:0}
+.gh-msg:not(:empty){padding:8px 18px;border-top:1px solid var(--line)}
+.gh-msg.bad{color:var(--hot)}

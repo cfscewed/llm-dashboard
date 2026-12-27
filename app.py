@@ -1597,3 +1597,11 @@ _u_sys.path.insert(0, str(Path(__file__).resolve().parent))
 import context_fit
 context_fit.setup(globals())
 # <<< context-fit v1 <<<
+
+# >>> github v1 >>>
+# GitHub: the chat reads your repos (read-only) and a GitHub panel connects gh. See github_tools.py.
+import sys as _gh_sys
+_gh_sys.path.insert(0, str(Path(__file__).resolve().parent))
+import github_tools
+github_tools.setup(globals())
+# <<< github v1 <<<
